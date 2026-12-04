@@ -220,7 +220,7 @@ export function UpNextShelf({ groupId, me, items }: { groupId: string; me: strin
           ))}
         </ul>
       ) : (
-        <p className="text-muted">Nothing recommended yet. Next week&rsquo;s chooser picks from here.</p>
+        <p className="text-muted">Nothing recommended yet. Recommend one for next week&rsquo;s chooser.</p>
       )}
     </section>
   );

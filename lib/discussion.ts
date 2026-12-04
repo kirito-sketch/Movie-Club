@@ -180,7 +180,7 @@ export function discussionError(message: string | undefined): string {
     case "bad_url":
       return "That does not look like a web link.";
     case "pick_a_tag":
-      return "Pick a tag first.";
+      return "Choose a tag first.";
     case "note_too_long":
       return "Keep the note to 140 characters.";
     case "three_pins":

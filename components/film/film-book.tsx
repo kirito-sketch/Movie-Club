@@ -261,7 +261,7 @@ function LeftPage({
               </p>
             ) : null}
             {wish?.pitch ? <p className="note text-[1.9rem] leading-[1.05]">&ldquo;{wish.pitch}&rdquo;</p> : null}
-            {wish ? (
+            {wish && !wish.removed_at ? (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {canChoose ? (
                   <Button variant="primary" className="btn-sm" onClick={onChoose}>
@@ -477,7 +477,7 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
   }
 
   const canEdit = data.gt.recommended_by === me.id || role !== "member";
-  const canChoose = !!wish && week?.status === "choosing" && (week.chooser_id === me.id || role !== "member");
+  const canChoose = !!wish && !wish.removed_at && week?.status === "choosing" && (week.chooser_id === me.id || role !== "member");
 
   async function remove() {
     if (!wish || !data || !window.confirm(`Remove ${data.title.title} from the Recommendations?`)) return;

@@ -343,7 +343,7 @@ function ShareLinkSheet({
 
   async function post() {
     if (!valid) return setError("Paste a web link first.");
-    if (!tag) return setError("Pick a tag first.");
+    if (!tag) return setError("Choose a tag first.");
     setBusy(true);
     setError(null);
     const { data, error: e } = await supabase().rpc("share_link", {
@@ -401,7 +401,7 @@ function ShareLinkSheet({
         ) : null}
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="label mb-1.5">Tag (pick one)</legend>
+          <legend className="label mb-1.5">Tag (choose one)</legend>
           <div className="flex flex-wrap gap-1.5">
             {LINK_TAGS.map((t) => (
               <label key={t.id} className={`btn btn-sm cursor-pointer ${tag === t.id ? "btn-on" : ""}`}>

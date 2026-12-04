@@ -177,7 +177,7 @@ export function weekError(message: string | undefined): string {
     case "thoughts_too_long":
       return "Keep your thoughts to 5,000 characters.";
     case "bad_score":
-      return "Pick a star rating first.";
+      return "Choose a star rating first.";
     case "too_late":
       return "It is too late to undo that.";
     default:

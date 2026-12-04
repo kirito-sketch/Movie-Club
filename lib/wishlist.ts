@@ -16,6 +16,8 @@ export type WishlistEntry = {
   created_at: string;
   pitch: string | null;
   added_by: string | null;
+  /** Set once the film was chosen for a week or taken off the Recommendations. */
+  removed_at: string | null;
   adder: { display_name: string } | null;
   title: TitleRow;
   gt: GroupTitleRow | null;
@@ -23,7 +25,7 @@ export type WishlistEntry = {
   adderScore: number | null;
 };
 
-const SELECT = `id, created_at, pitch, added_by,
+const SELECT = `id, created_at, pitch, added_by, removed_at,
   adder:profiles!wishlist_items_added_by_fkey(display_name),
   title:titles(${TITLE_COLUMNS}),
   gt:group_titles(${GROUP_TITLE_COLUMNS})`;

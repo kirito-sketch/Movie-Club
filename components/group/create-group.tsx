@@ -138,7 +138,7 @@ export function CreateGroup() {
                 onChange={(e) => chooseCover(e.target.files?.[0] ?? null)}
               />
             </label>
-            <p className="text-sm text-muted">You can pick a film backdrop instead once films are in.</p>
+            <p className="text-sm text-muted">You can change it later in Group settings.</p>
           </div>
           <Button type="submit" variant="primary">
             Next
