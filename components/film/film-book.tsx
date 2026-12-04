@@ -206,15 +206,15 @@ function LeftPage({
                     type="button"
                     aria-pressed={mine}
                     onClick={onMeToo}
-                    className={`tap rounded-full border-2 px-4 font-heavy text-[0.72rem] uppercase tracking-[0.06em] ${mine ? "border-text bg-text text-chalk" : "border-text/80 hover:bg-text/10"}`}
+                    className={`btn btn-sm ${mine ? "btn-on" : ""}`}
                   >
-                    Me too{wish.me_toos.length ? ` · ${wish.me_toos.length}` : ""}
+                    {mine ? <span aria-hidden>✓</span> : null}Me too{wish.me_toos.length ? ` · ${wish.me_toos.length}` : ""}
                   </button>
                 ) : (
                   <span className="font-hand text-lg font-semibold text-muted">{wish.me_toos.length ? `${wish.me_toos.length} Me too` : "On the Wishlist"}</span>
                 )}
                 {canRemove || wish.added_by === myId ? (
-                  <button type="button" onClick={onRemove} className="tap rounded-full px-3 text-sm text-muted underline decoration-current/40 underline-offset-4 hover:text-danger">
+                  <button type="button" onClick={onRemove} className="link px-2 text-sm text-muted hover:text-danger">
                     Remove from Wishlist
                   </button>
                 ) : null}
@@ -223,7 +223,7 @@ function LeftPage({
           </section>
         ) : null}
 
-        {title.overview ? <p className="text-xl leading-relaxed">{title.overview}</p> : null}
+        {title.overview ? <p className="font-serif text-xl leading-relaxed">{title.overview}</p> : null}
 
         {details ? (
           <>
@@ -418,7 +418,7 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
       <main className="mx-auto flex max-w-md flex-col gap-4 px-5 py-16">
         <h1 className="font-display text-4xl uppercase">This film isn&rsquo;t in this group</h1>
         <p className="text-muted">It may have been removed, or it belongs to another group.</p>
-        <Link href={`/g/${group.id}/wishlist`} className="text-accent underline-offset-4 hover:underline">
+        <Link href={`/g/${group.id}/wishlist`} className="link">
           Back to the Wishlist
         </Link>
       </main>

@@ -30,7 +30,7 @@
   --color-marker: #e0262b;
   --color-chalk: #fbf6ea;
 
-  --font-sans: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-display: var(--font-marker), "Comic Sans MS", cursive;
   --font-hand: var(--font-caveat), "Bradley Hand", cursive;
@@ -48,7 +48,7 @@ html {
 
 body {
   color: var(--color-text);
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 1.0625rem;
   background-color: var(--color-ink);
   /* The table: grain plus faint diagonal brush marks, as under the picture book. */
@@ -130,6 +130,100 @@ body {
     0 1px 0 rgb(255 255 255 / 0.25) inset,
     0 40px 80px -30px rgb(0 0 0 / 0.85),
     0 12px 24px -12px rgb(0 0 0 / 0.6);
+}
+
+/* Buttons: one chunky sticker style everywhere (DESIGN.md). Solid fill, ink border, a hard
+   offset shadow that the button presses into. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0 1.4rem;
+  border: 2.5px solid #1b1514;
+  border-radius: 14px;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+  color: #1b1514;
+  background: #fffaf0;
+  box-shadow: 4px 4px 0 #1b1514;
+  transform: translate(0, 0);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 #1b1514;
+}
+.btn:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 #1b1514;
+}
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 2px 2px 0 #1b1514;
+}
+.btn-primary {
+  background: #1b1514;
+  color: #fbf6ea;
+  box-shadow: 4px 4px 0 var(--color-marker);
+}
+.btn-primary:hover {
+  box-shadow: 5px 5px 0 var(--color-marker);
+}
+.btn-primary:disabled {
+  box-shadow: 2px 2px 0 var(--color-marker);
+}
+/* A pressed toggle (Me too, a chosen option): ink fill, so it shows on any page colour. */
+.btn-on {
+  background: #1b1514;
+  color: #fbf6ea;
+  box-shadow: 3px 3px 0 var(--color-marker);
+}
+.btn-on:hover {
+  box-shadow: 4px 4px 0 var(--color-marker);
+}
+.btn-danger {
+  background: var(--color-marker);
+  color: #fbf6ea;
+}
+.btn-sm {
+  min-height: 40px;
+  padding: 0 1rem;
+  font-size: 0.9rem;
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 #1b1514;
+}
+.btn-sm:hover {
+  box-shadow: 4px 4px 0 #1b1514;
+}
+/* On the dark table, the sticker gets a chalk shadow so it still reads. */
+.on-table .btn,
+.paper-dark .btn {
+  border-color: #fbf6ea;
+  box-shadow: 4px 4px 0 #fbf6ea;
+}
+/* A quiet text action: bold, with a hand-drawn underline. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration-color: var(--color-marker);
 }
 
 /* Small heavy caps labels ("NEW EVERY WEEK"). */

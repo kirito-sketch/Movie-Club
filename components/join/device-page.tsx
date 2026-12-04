@@ -86,7 +86,7 @@ export function DevicePage() {
           maxLength={8}
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g, ""))}
-          className="tap rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl tracking-[0.4em] focus:border-accent focus:outline-none"
+          className="tap rounded-2xl border-[2.5px] border-[#1b1514] bg-raised px-4 py-3 text-center font-heavy text-2xl tracking-[0.4em] text-[#1b1514] shadow-[3px_3px_0_#1b1514] focus:border-[#1b1514] focus:outline-none"
         />
         {message ? (
           <p role="alert" className="text-sm text-danger">

@@ -12,7 +12,7 @@ const ROWS: { label: string; day: keyof Schedule; time: keyof Schedule }[] = [
 ];
 
 const selectClass =
-  "tap rounded-lg border border-line bg-surface px-3 text-base text-text focus:border-accent focus:outline-none";
+  "tap rounded-xl border-[2.5px] border-[#1b1514] bg-raised px-3 text-base font-semibold text-[#1b1514] focus:outline-none";
 
 export function ScheduleEditor({
   value,

@@ -84,9 +84,9 @@ export function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   if (info === "missing") {
     return (
       <main className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-        <h1 className="font-serif text-3xl">This invite link doesn&rsquo;t work</h1>
+        <h1 className="font-display text-4xl uppercase">This invite link doesn&rsquo;t work</h1>
         <p className="text-muted">Ask your friend to send the group link again.</p>
-        <Link className="text-accent underline-offset-4 hover:underline" href="/">
+        <Link className="link" href="/">
           Go to {APP_NAME}
         </Link>
       </main>

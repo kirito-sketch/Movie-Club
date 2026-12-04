@@ -73,7 +73,7 @@ export function AboutYouForm({
       <fieldset className="flex flex-col gap-3">
         <legend className="label mb-3">Your picture</legend>
         <div className="flex items-center gap-4">
-          <span className="size-20 overflow-hidden rounded-full border border-line">
+          <span className="size-20 overflow-hidden rounded-full border-2 border-text">
             {preview ? (
               // eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen file
               <img src={preview} alt="Your photo" className="size-full object-cover" />
@@ -82,7 +82,7 @@ export function AboutYouForm({
             )}
           </span>
           <div className="flex flex-col gap-2">
-            <label className="tap inline-flex cursor-pointer items-center rounded-full border border-line px-4 text-sm hover:border-text/50">
+            <label className="btn btn-sm">
               Upload a photo
               <input
                 type="file"
@@ -91,7 +91,7 @@ export function AboutYouForm({
                 onChange={(e) => choose(e.target.files?.[0] ?? null)}
               />
             </label>
-            <label className="tap inline-flex cursor-pointer items-center rounded-full border border-line px-4 text-sm hover:border-text/50 sm:hidden">
+            <label className="btn btn-sm sm:hidden">
               Take one
               <input
                 type="file"
@@ -117,7 +117,7 @@ export function AboutYouForm({
                   choose(null);
                   setPreset(p.id);
                 }}
-                className={`tap overflow-hidden rounded-full border-2 ${selected ? "border-accent" : "border-transparent"}`}
+                className={`tap overflow-hidden rounded-full border-2 ${selected ? "border-text ring-2 ring-marker ring-offset-2 ring-offset-[var(--paper)]" : "border-transparent"}`}
               >
                 <PresetArt preset={p} name={trimmed || "You"} size={48} />
               </button>

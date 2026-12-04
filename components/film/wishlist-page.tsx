@@ -39,7 +39,7 @@ function Select({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="tap rounded-full border-2 border-text/80 bg-transparent px-4 font-semibold"
+        className="btn btn-sm pr-3 font-bold"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -115,18 +115,16 @@ function Card({
             type="button"
             aria-pressed={mine}
             onClick={() => onMeToo(e)}
-            className={`tap rounded-full border-2 px-4 font-heavy text-[0.72rem] uppercase tracking-[0.06em] transition ${
-              mine ? "border-text bg-text text-chalk" : "border-text/80 text-text hover:bg-text/10"
-            }`}
+            className={`btn btn-sm ${mine ? "btn-on" : ""}`}
           >
-            Me too{e.me_toos.length ? ` · ${e.me_toos.length}` : ""}
+            {mine ? <span aria-hidden>✓</span> : null}Me too{e.me_toos.length ? ` · ${e.me_toos.length}` : ""}
           </button>
         )}
         {canRemove || own ? (
           <button
             type="button"
             onClick={() => onRemove(e)}
-            className="tap rounded-full px-2 text-sm text-muted underline decoration-current/40 underline-offset-4 hover:text-danger"
+            className="link px-1 text-sm text-muted hover:text-danger"
             aria-label={`Remove ${e.title.title} from the Wishlist`}
           >
             Remove
@@ -243,8 +241,8 @@ export function WishlistPage() {
           <h1 className="font-display text-[clamp(3.4rem,10vw,6.5rem)] uppercase leading-[0.86]">Wishlist</h1>
           {items ? (
             <Note tilt={-3} className="mt-1 flex items-center gap-1 text-2xl sm:absolute sm:-right-4 sm:top-2 sm:mt-0 sm:translate-x-full sm:whitespace-nowrap">
-              <Arrow dir="up" className="w-8 sm:hidden" />
-              <Arrow dir="left" className="hidden w-10 sm:inline-block" />
+              <span className="sm:hidden"><Arrow dir="up" className="w-8" /></span>
+              <span className="hidden sm:inline"><Arrow dir="left" className="w-10" /></span>
               {items.length} {items.length === 1 ? "film" : "films"} to watch someday
             </Note>
           ) : null}
@@ -338,7 +336,7 @@ export function WishlistPage() {
             >
               {toast.text}
               {toast.undo ? (
-                <button type="button" onClick={toast.undo} className="tap rounded-full px-4 font-heavy text-sm uppercase text-sun hover:bg-white/10">
+                <button type="button" onClick={toast.undo} className="link px-3 text-sun">
                   Undo
                 </button>
               ) : null}

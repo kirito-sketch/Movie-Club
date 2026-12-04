@@ -21,12 +21,12 @@ export function SizePicker({ value, onChange }: { value: SizePreset; onChange: (
             role="radio"
             aria-checked={checked}
             onClick={() => onChange(p.id)}
-            className={`flex flex-col items-start gap-1 rounded-xl border p-4 text-left transition ${
-              checked ? "border-accent bg-accent/10" : "border-line bg-surface hover:border-text/50"
+            className={`flex flex-col items-start gap-1 rounded-2xl border-[2.5px] border-[#1b1514] p-4 text-left text-[#1b1514] transition ${
+              checked ? "bg-sun shadow-[5px_5px_0_#1b1514]" : "bg-raised shadow-[2px_2px_0_#1b1514] hover:shadow-[4px_4px_0_#1b1514]"
             }`}
           >
             <span className="flex w-full items-baseline justify-between">
-              <span className="font-serif text-xl">{p.name}</span>
+              <span className="text-xl font-extrabold">{p.name}</span>
               <span className="label">{p.size}</span>
             </span>
             <span className="text-sm text-muted">{p.how}</span>

@@ -158,11 +158,11 @@ export function InviteCodes({
       {error ? <Notice tone="danger">{error}</Notice> : null}
 
       {showList && rows && rows.length > 0 ? (
-        <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-surface">
+        <ul className="flex flex-col divide-y-2 divide-dashed divide-line rounded-2xl border-[2.5px] border-[#1b1514] bg-raised">
           {rows.map((r) => (
             <li key={r.id} className={`flex flex-col gap-3 p-4 ${fresh === r.id ? "bg-accent/5" : ""}`}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="font-serif text-lg">{r.made_for}</span>
+                <span className="text-lg font-extrabold">{r.made_for}</span>
                 <span
                   className={`label ${r.shown === "waiting" ? "text-accent" : r.shown === "used" ? "text-ok" : ""}`}
                 >
@@ -185,7 +185,7 @@ export function InviteCodes({
                     </Button>
                     <Button onClick={() => copy(r)}>{copied === r.id ? "Copied" : "Copy message"}</Button>
                     <a
-                      className="tap inline-flex items-center rounded-full border border-line px-5 text-sm hover:border-text/50"
+                      className="btn btn-sm"
                       href={`https://wa.me/?text=${encodeURIComponent(messageFor(r))}`}
                       target="_blank"
                       rel="noreferrer"

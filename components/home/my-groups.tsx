@@ -71,7 +71,7 @@ function Welcome() {
         <Sparkle className="absolute right-8 top-10 size-6 text-[#1b1514]/50" />
         <Sparkle className="absolute right-24 top-24 size-4 text-[#1b1514]/40" />
         <footer className="mt-auto flex gap-6 text-sm text-muted">
-          <Link href="/about" className="underline underline-offset-4 hover:text-text">
+          <Link href="/about" className="link">
             About and credits
           </Link>
         </footer>
@@ -124,7 +124,7 @@ function MyGroups({
       {groups === null && !error ? <Splash /> : null}
       {groups && groups.length === 0 ? (
         <div className="flex flex-col items-start gap-4">
-          <p className="font-serif text-2xl">Start a group with your film friends</p>
+          <p className="text-2xl font-extrabold">Start a group with your film friends</p>
           <p className="text-muted">Or open the invite link a friend sent you, and enter your code.</p>
           <ButtonLink href="/groups/new" variant="primary">
             Create group

@@ -355,7 +355,7 @@ function PreviewStep({
             <KeyCrew crew={details.keyCrew} />
             <CastRow cast={details.cast} />
             <WhereToWatch where={details.whereToWatch} countryName={countryName} />
-            {details.overview ? <p className="text-lg leading-relaxed">{details.overview}</p> : null}
+            {details.overview ? <p className="font-serif text-lg leading-relaxed">{details.overview}</p> : null}
             <SampleDataNote source={details.source} />
           </>
         ) : !detailsError ? (

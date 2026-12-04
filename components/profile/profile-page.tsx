@@ -40,7 +40,7 @@ function DeviceCode() {
 
   return (
     <Panel className="flex flex-col gap-3">
-      <h2 className="font-serif text-2xl">Add another device</h2>
+      <h2 className="font-display text-3xl uppercase leading-none">Add another device</h2>
       <p className="text-sm text-muted">
         On the new phone or laptop, open the app, tap &ldquo;I&rsquo;m already a member&rdquo; and enter this code. Your
         profile, groups and ratings appear there.
@@ -136,8 +136,8 @@ export function ProfilePage() {
       <header className="flex items-center gap-4">
         <Avatar name={profile.display_name} path={profile.avatar_path} preset={profile.avatar_preset} size={72} />
         <div>
-          <h1 className="font-serif text-3xl">{profile.display_name}</h1>
-          <button type="button" className="text-sm text-muted underline-offset-4 hover:text-text hover:underline" onClick={() => setEditing((e) => !e)}>
+          <h1 className="font-display text-5xl uppercase leading-[0.95]">{profile.display_name}</h1>
+          <button type="button" className="link text-sm" onClick={() => setEditing((e) => !e)}>
             {editing ? "Cancel" : "Change name or picture"}
           </button>
         </div>
@@ -149,7 +149,7 @@ export function ProfilePage() {
       <DeviceCode />
 
       <Panel className="flex flex-col gap-3">
-        <h2 className="font-serif text-2xl">Your devices</h2>
+        <h2 className="font-display text-3xl uppercase leading-none">Your devices</h2>
         <ul className="flex flex-col divide-y divide-line">
           {devices.map((d) => (
             <li key={d.auth_uid} className="flex items-center justify-between gap-3 py-3 text-sm">
@@ -175,13 +175,13 @@ export function ProfilePage() {
       </Panel>
 
       <Panel className="flex flex-col gap-3">
-        <h2 className="font-serif text-2xl">Country</h2>
+        <h2 className="font-display text-3xl uppercase leading-none">Country</h2>
         <p className="text-sm text-muted">Where-to-watch and age ratings follow this country.</p>
         <select
           aria-label="Country"
           value={profile.country}
           onChange={(e) => setCountry(e.target.value)}
-          className="tap rounded-lg border border-line bg-surface px-3"
+          className="tap rounded-xl border-[2.5px] border-[#1b1514] bg-raised px-3 font-semibold text-[#1b1514]"
         >
           {countries.map((c) => (
             <option key={c.code} value={c.code}>

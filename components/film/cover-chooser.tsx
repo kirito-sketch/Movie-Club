@@ -64,7 +64,7 @@ function Segmented<T extends string>({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 font-display text-xl uppercase leading-none">{label}</legend>
-      <div role="radiogroup" className="inline-flex w-fit rounded-full border-2 border-text/80 p-1">
+      <div role="radiogroup" className="flex w-fit flex-wrap gap-2">
         {options.map((o) => (
           <button
             key={o.value}
@@ -72,7 +72,7 @@ function Segmented<T extends string>({
             role="radio"
             aria-checked={value === o.value}
             onClick={() => onChange(o.value)}
-            className={`tap rounded-full px-4 text-sm ${value === o.value ? "bg-text font-semibold text-chalk" : "text-muted hover:text-text"}`}
+            className={`btn btn-sm ${value === o.value ? "btn-on" : ""}`}
           >
             {o.label}
           </button>

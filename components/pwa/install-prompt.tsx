@@ -41,8 +41,8 @@ export function InstallPrompt({ firstTime = false }: { firstTime?: boolean }) {
   if (mode === "hidden") return null;
 
   return (
-    <aside className="flex flex-col gap-3 rounded-xl border border-accent/40 bg-accent/5 p-4" aria-label="Install the app">
-      <p className="font-serif text-lg">Put {APP_NAME} on your home screen</p>
+    <aside className="flex flex-col gap-3 rounded-2xl border-[2.5px] border-dashed border-text/60 p-5" aria-label="Install the app">
+      <p className="text-lg font-extrabold">Put {APP_NAME} on your home screen</p>
       {mode === "ios" ? (
         <p className="text-sm text-muted">
           Tap the Share button in Safari, then <strong className="text-text">Add to Home Screen</strong>. This keeps you

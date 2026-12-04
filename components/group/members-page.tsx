@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase/browser";
 import { useSession } from "@/components/session/session-provider";
 import { Avatar } from "@/components/avatar/avatar";
 import { Button, Notice, Panel } from "@/components/ui";
+import { Arrow, Note } from "@/components/ui/hand";
 import { useReadyGroup, type Role } from "./group-context";
 import { InviteCodes } from "./invite-codes";
 
@@ -129,17 +130,18 @@ export function MembersPage() {
   const former = members.filter((m) => m.status !== "active");
 
   return (
-    <main className="flex flex-col gap-10 px-5 py-8 lg:px-10">
+    <main className="flex flex-col gap-12 px-6 py-8 sm:px-10 lg:py-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-5xl uppercase leading-[0.95] sm:text-6xl">Members</h1>
-          <p className="text-muted">
-            {active.length} {active.length === 1 ? "member" : "members"}
-            {group.member_cap ? ` of ${group.member_cap}` : ""}
-          </p>
+        <div className="relative">
+          <h1 className="font-display text-[clamp(3.4rem,10vw,6.5rem)] uppercase leading-[0.86]">Members</h1>
+          <Note tilt={-3} className="mt-1 flex items-center gap-1 text-2xl sm:absolute sm:-right-4 sm:top-2 sm:mt-0 sm:translate-x-full sm:whitespace-nowrap">
+            <span className="sm:hidden"><Arrow dir="up" className="w-8" /></span>
+            <span className="hidden sm:inline"><Arrow dir="left" className="w-10" /></span>
+            {active.length} of you{group.member_cap ? `, room for ${group.member_cap}` : ""}
+          </Note>
         </div>
         {isAdmin ? (
-          <Link href={`/g/${group.id}/settings`} className="tap inline-flex items-center rounded-full border border-line px-5 text-sm hover:border-text/50">
+          <Link href={`/g/${group.id}/settings`} className="btn btn-sm">
             Group settings
           </Link>
         ) : null}
@@ -147,27 +149,43 @@ export function MembersPage() {
 
       {error ? <Notice tone="danger">{error}</Notice> : null}
 
-      <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-surface">
-        {active.map((m) => {
+      <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {active.map((m, i) => {
           const self = m.profile.id === me;
           const canRemove = isAdmin && !self && m.role !== "owner" && (m.role === "member" || isOwner);
           return (
-            <li key={m.profile.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3">
-                <Avatar name={m.profile.display_name} path={m.profile.avatar_path} preset={m.profile.avatar_preset} size={44} />
-                <div className="flex flex-col">
-                  <span className="font-serif text-lg">
+            <li
+              key={m.profile.id}
+              className="flex flex-col gap-4 rounded-2xl border-[2.5px] border-[#1b1514] bg-raised p-5 shadow-[5px_5px_0_#1b1514]"
+              style={{ transform: `rotate(${[-0.8, 0.6, -0.4, 0.9][i % 4]}deg)` }}
+            >
+              <div className="flex items-center gap-4">
+                <Avatar
+                  name={m.profile.display_name}
+                  path={m.profile.avatar_path}
+                  preset={m.profile.avatar_preset}
+                  size={64}
+                  className="border-[2.5px] border-[#1b1514]"
+                />
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="truncate text-2xl font-extrabold leading-tight tracking-tight">
                     {m.profile.display_name}
-                    {self ? <span className="text-muted"> (you)</span> : null}
+                    {self ? <span className="note ml-2 text-xl">that&rsquo;s you!</span> : null}
                   </span>
-                  <span className="text-xs text-muted">
-                    {ROLE_LABEL[m.role]} · joined {new Date(m.joined_at).toLocaleDateString(undefined, { dateStyle: "medium" })}
+                  <span className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                    {m.role !== "member" ? (
+                      <span className="rounded-md bg-[#1b1514] px-2 py-0.5 font-heavy text-[0.65rem] uppercase tracking-wider text-chalk">
+                        {ROLE_LABEL[m.role]}
+                      </span>
+                    ) : null}
+                    joined {new Date(m.joined_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
                   </span>
                 </div>
               </div>
               {!self && isAdmin ? (
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2 border-t-2 border-dashed border-line pt-4">
                   <Button
+                    className="btn-sm"
                     onClick={async () => {
                       const r = (await run("create_recovery_code", { p_group: group.id, p_profile: m.profile.id })) as
                         | { code: string; needs_approval: boolean }
@@ -179,6 +197,7 @@ export function MembersPage() {
                   </Button>
                   {isOwner && m.role !== "owner" ? (
                     <Button
+                      className="btn-sm"
                       onClick={() =>
                         run("set_member_role", {
                           p_group: group.id,
@@ -207,6 +226,7 @@ export function MembersPage() {
                   {canRemove ? (
                     <Button
                       variant="danger"
+                      className="btn-sm"
                       onClick={() =>
                         run(
                           "remove_member",
@@ -226,8 +246,8 @@ export function MembersPage() {
       </ul>
 
       {newCode ? (
-        <Panel className="flex flex-col gap-2 border-accent/50">
-          <p className="label text-accent">Recovery code for {newCode.name}</p>
+        <Panel className="flex flex-col gap-2 border-[2.5px] border-[#1b1514] bg-sun shadow-[5px_5px_0_#1b1514]">
+          <p className="label text-text">Recovery code for {newCode.name}</p>
           <p className="font-mono text-3xl tracking-[0.3em]">{newCode.code}</p>
           <p className="text-sm text-muted">
             Shown once. {newCode.name} enters it on their new device under &ldquo;I&rsquo;m already a member&rdquo;. It
@@ -242,7 +262,7 @@ export function MembersPage() {
 
       {isAdmin || group.member_invites ? (
         <section className="flex flex-col gap-4">
-          <h2 className="font-serif text-2xl">Personal codes</h2>
+          <h2 className="font-display text-3xl uppercase leading-none">Personal codes</h2>
           <InviteCodes
             groupId={group.id}
             groupName={group.name}
@@ -255,9 +275,9 @@ export function MembersPage() {
 
       {isAdmin && recovery.length > 0 ? (
         <section className="flex flex-col gap-4">
-          <h2 className="font-serif text-2xl">Recovery codes</h2>
+          <h2 className="font-display text-3xl uppercase leading-none">Recovery codes</h2>
           <p className="text-sm text-muted">Every recovery is logged with who issued it.</p>
-          <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-surface">
+          <ul className="flex flex-col divide-y-2 divide-dashed divide-line rounded-2xl border-[2.5px] border-[#1b1514] bg-raised">
             {recovery.map((r) => {
               const status = recoveryStatus(r);
               return (
@@ -285,8 +305,8 @@ export function MembersPage() {
 
       {isAdmin && blocks.length > 0 ? (
         <section className="flex flex-col gap-4">
-          <h2 className="font-serif text-2xl">Block list</h2>
-          <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-surface">
+          <h2 className="font-display text-3xl uppercase leading-none">Block list</h2>
+          <ul className="flex flex-col divide-y-2 divide-dashed divide-line rounded-2xl border-[2.5px] border-[#1b1514] bg-raised">
             {blocks.map((b) =>
               b.profile ? (
                 <li key={b.profile.id} className="flex items-center justify-between gap-3 p-4">
@@ -301,7 +321,7 @@ export function MembersPage() {
 
       {former.length > 0 ? (
         <section className="flex flex-col gap-3">
-          <h2 className="label">Former members</h2>
+          <h2 className="font-display text-2xl uppercase leading-none">Former members</h2>
           <ul className="flex flex-wrap gap-4 text-sm text-muted">
             {former.map((m) => (
               <li key={m.profile.id}>
@@ -312,15 +332,15 @@ export function MembersPage() {
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-3 border-t border-line pt-8">
-        <h2 className="label">Leave this group</h2>
+      <section className="flex max-w-2xl flex-col gap-4 rounded-3xl border-[2.5px] border-dashed border-text/50 p-6">
+        <h2 className="font-display text-3xl uppercase leading-none">Leaving?</h2>
         {isOwner && active.length > 1 ? (
           <label className="flex flex-col gap-1.5 text-sm text-muted">
             Who takes over as owner?
             <select
               value={nextOwner}
               onChange={(e) => setNextOwner(e.target.value)}
-              className="tap max-w-xs rounded-lg border border-line bg-surface px-3 text-text"
+              className="tap max-w-xs rounded-xl border-[2.5px] border-[#1b1514] bg-raised px-3 font-semibold text-[#1b1514]"
             >
               <option value="">Longest-serving admin, then member</option>
               {active
@@ -333,7 +353,7 @@ export function MembersPage() {
             </select>
           </label>
         ) : null}
-        <p className="max-w-prose text-sm text-muted">
+        <p className="max-w-prose text-lg leading-snug">
           Your star ratings stay yours. Your reviews and posts stay in the group under your name, marked &ldquo;left the
           group&rdquo;.
         </p>

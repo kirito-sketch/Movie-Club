@@ -6,14 +6,13 @@ import { useId } from "react";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
+// One sticker style for every action (DESIGN.md): ink for the main action, paper for the rest,
+// marker red for destructive ones, and a bold underlined link for quiet actions.
 const variants: Record<Variant, string> = {
-  // One accent colour per screen, reserved for the main action (PRD 7.7, DESIGN.md).
-  // Heavy caps on a solid pill: ink on a page, sun yellow on the table.
-  primary:
-    "bg-accent text-accent-ink font-heavy uppercase tracking-[0.06em] text-[0.8rem] shadow-[3px_3px_0_rgb(0_0_0/0.35)] hover:-translate-y-px hover:shadow-[4px_5px_0_rgb(0_0_0/0.35)] active:translate-y-0 active:shadow-none",
-  secondary: "border-2 border-current/80 text-text font-semibold hover:bg-text/10",
-  ghost: "text-muted underline decoration-current/40 underline-offset-4 hover:text-text",
-  danger: "border-2 border-danger text-danger font-semibold hover:bg-danger/10",
+  primary: "btn btn-primary",
+  secondary: "btn",
+  ghost: "link text-text",
+  danger: "btn btn-danger",
 };
 
 export function Button({
@@ -28,7 +27,7 @@ export function Button({
       {...rest}
       disabled={rest.disabled || busy}
       aria-busy={busy || undefined}
-      className={`tap inline-flex items-center justify-center gap-2 rounded-full px-5 text-sm transition disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={`${variants[variant]} ${className}`}
     >
       {busy ? <Spinner /> : null}
       {children}
@@ -50,7 +49,7 @@ export function ButtonLink({
   return (
     <Link
       href={href}
-      className={`tap inline-flex items-center justify-center gap-2 rounded-full px-5 text-sm transition ${variants[variant]} ${className}`}
+      className={`${variants[variant]} ${className}`}
     >
       {children}
     </Link>
@@ -75,7 +74,7 @@ export function Field({
         aria-invalid={error ? true : undefined}
         aria-describedby={hint || error ? `${id}-note` : undefined}
         {...input}
-        className="tap rounded-xl border-2 border-text/70 bg-raised px-4 text-base text-[#1b1514] placeholder:text-[#1b1514]/50 focus:border-text focus:outline-none"
+        className="tap rounded-xl border-[2.5px] border-[#1b1514] bg-raised px-4 text-base font-medium text-[#1b1514] placeholder:text-[#1b1514]/50 focus:shadow-[3px_3px_0_#1b1514] focus:outline-none"
       />
       {error ? (
         <p id={`${id}-note`} role="alert" className="text-sm text-danger">
@@ -133,7 +132,7 @@ export function Screen({
 }
 
 export function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-2xl border-2 border-line bg-surface p-5 ${className}`}>{children}</section>;
+  return <section className={`rounded-2xl border-[2.5px] border-[#1b1514] bg-raised p-5 text-[#1b1514] shadow-[4px_4px_0_#1b1514] ${className}`}>{children}</section>;
 }
 
 export function Notice({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "danger" | "ok" }) {

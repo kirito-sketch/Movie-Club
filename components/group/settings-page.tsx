@@ -125,7 +125,7 @@ export function SettingsPage() {
                 No cover
               </span>
             )}
-            <label className="tap inline-flex cursor-pointer items-center rounded-full border border-line px-4 text-sm hover:border-text/50">
+            <label className="btn btn-sm">
               Upload
               <input
                 type="file"
@@ -152,17 +152,17 @@ export function SettingsPage() {
       </Panel>
 
       <section className="flex flex-col gap-4">
-        <h2 className="font-serif text-2xl">Size and pick mode</h2>
+        <h2 className="font-display text-3xl uppercase leading-none">Size and pick mode</h2>
         <SizePicker value={size} onChange={setSize} />
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="font-serif text-2xl">Schedule</h2>
+        <h2 className="font-display text-3xl uppercase leading-none">Schedule</h2>
         <ScheduleEditor value={schedule} onChange={setSchedule} timezone={timezone} onTimezoneChange={setTimezone} />
       </section>
 
       <Panel className="flex flex-col gap-5">
-        <h2 className="font-serif text-2xl">Invites</h2>
+        <h2 className="font-display text-3xl uppercase leading-none">Invites</h2>
         <Toggle label="Members can invite" hint="Let any member make personal codes." checked={memberInvites} onChange={setMemberInvites} />
         <label className="flex flex-col gap-1.5">
           <span className="label">Codes expire after</span>
@@ -202,7 +202,7 @@ export function SettingsPage() {
       </Panel>
 
       <Panel className="flex flex-col gap-5">
-        <h2 className="font-serif text-2xl">Weeks</h2>
+        <h2 className="font-display text-3xl uppercase leading-none">Weeks</h2>
         <Toggle label="Allow rewatches" hint="A film the group has watched can be picked again." checked={rewatches} onChange={setRewatches} />
         <Toggle label="Pause the group" hint="For holidays: no new weeks start while paused." checked={paused} onChange={setPaused} />
       </Panel>
