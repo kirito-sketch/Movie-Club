@@ -13,16 +13,22 @@ export class TmdbDown extends Error {}
 export class TmdbNotFound extends Error {}
 
 export function tmdbSource(): DataSource {
-  return process.env.TMDB_API_KEY ? "tmdb" : "sample";
+  return process.env.TMDB_API_KEY?.trim() ? "tmdb" : "sample";
 }
 
 async function get<T>(path: string, params: Record<string, string>): Promise<T> {
   const url = new URL(API + path);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  // Either key TMDB offers works: the long "API Read Access Token" as a Bearer header, or the
+  // short 32-character "API Key" as a query parameter (easy to paste by mistake).
+  const key = (process.env.TMDB_API_KEY ?? "").trim();
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (/^[0-9a-f]{32}$/i.test(key)) url.searchParams.set("api_key", key);
+  else headers.Authorization = `Bearer ${key}`;
   let res: Response;
   try {
     res = await fetch(url, {
-      headers: { Authorization: `Bearer ${process.env.TMDB_API_KEY}`, Accept: "application/json" },
+      headers,
       signal: AbortSignal.timeout(8000),
     });
   } catch {

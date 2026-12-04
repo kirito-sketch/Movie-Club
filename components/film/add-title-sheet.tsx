@@ -161,6 +161,11 @@ function SearchStep({
           <SkeletonRows />
         ) : state.status === "down" ? (
           <p className="note px-5 py-6 text-2xl">Search is down, try again soon.</p>
+        ) : movies.length === 0 && state.data.source === "sample" ? (
+          <p className="note px-5 py-6 text-2xl">
+            Film search isn&rsquo;t connected yet, so only 8 sample films can be found. Whoever runs this app needs to add a
+            TMDB key (TMDB_API_KEY) to the server.
+          </p>
         ) : movies.length === 0 ? (
           <p className="note px-5 py-6 text-2xl">
             Nothing found for &lsquo;{state.query}&rsquo;. Check the spelling or try the original title.

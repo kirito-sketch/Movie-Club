@@ -47,7 +47,7 @@ Nothing here costs money on the free plans.
    | `SUPABASE_SERVICE_ROLE_KEY` | the service_role key |
    | `NEXT_PUBLIC_SITE_URL` | `https://<your-project>.vercel.app` (fix it after the first deploy if the name differs) |
    | `CRON_SECRET` | any long random string (for example from `openssl rand -hex 32`) |
-   | `TMDB_API_KEY` | optional: TMDB's "API Read Access Token". Without it the app uses 8 sample films. |
+   | `TMDB_API_KEY` | needed for real film search: TMDB's "API Read Access Token" (or the short "API Key"; either works). Without it the app can only find 8 sample films. |
 
 3. **Deploy.** The work so far is on the branch `claude/busy-noether-n3qsfr`. Either merge it into
    `main` first, or in **Settings > Git** set that branch as the Production Branch.
