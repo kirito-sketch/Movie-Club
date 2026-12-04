@@ -14,17 +14,18 @@ import { Arrow, Note } from "@/components/ui/hand";
 export type HistoryRow = {
   week_id: string;
   number: number;
-  status: "revealed" | "skipped";
+  status: "watching" | "skipped";
   skip_reason: string | null;
+  chosen_at: string | null;
   ended_at: string | null;
-  winner_title_id: string | null;
-  winner_pick_id: string | null;
-  winner_method: string | null;
+  title_id: string | null;
+  chooser_id: string | null;
+  chosen_by: string | null;
+  winner_method: "turn" | "admin" | null;
   recommended_by: string | null;
   average: number | null;
   ratings: number;
   watched: boolean;
-  picks: { pick_id: string; title_id: string; profile_id: string | null; also_picked_by: string[]; source: string; pitch: string | null }[];
 };
 
 type Film = { title: TitleRow; gt: GroupTitleRow | null };
@@ -34,7 +35,7 @@ export async function loadHistory(groupId: string) {
   const db = supabase();
   const { data } = await db.rpc("history_weeks", { p_group: groupId });
   const rows = (data ?? []) as HistoryRow[];
-  const ids = [...new Set(rows.flatMap((r) => r.picks.map((p) => p.title_id)))];
+  const ids = [...new Set(rows.map((r) => r.title_id).filter(Boolean))] as string[];
   const [{ data: titles }, { data: gts }] = ids.length
     ? await Promise.all([
         db.from("titles").select(TITLE_COLUMNS).in("id", ids),
@@ -47,8 +48,8 @@ export async function loadHistory(groupId: string) {
 }
 
 /**
- * History (7.15): every week on a shelf, newest first, with the winner's cover, the week
- * number, the group average (only if you watched it) and all the picks.
+ * History (7.15): every week on a shelf, newest first, with the film's cover, who chose it and
+ * the group's average. Every film stays open to watch and rate (D79).
  */
 export function HistoryShelf() {
   const { group } = useReadyGroup();
@@ -65,22 +66,22 @@ export function HistoryShelf() {
     loadHistory(group.id).then(setData);
   }, [group.id]);
 
-  const name = (id: string | null) => (id === me ? "you" : id ? (members.get(id)?.display_name ?? "a former member") : "the Wishlist");
+  const name = (id: string | null) => (id === me ? "you" : id ? (members.get(id)?.display_name ?? "a former member") : "someone");
 
   const options = useMemo(() => {
     const rows = data?.rows ?? [];
-    const years = [...new Set(rows.map((r) => (r.ended_at ? new Date(r.ended_at).getFullYear() : null)).filter(Boolean))] as number[];
-    const recs = [...new Set(rows.map((r) => r.recommended_by).filter(Boolean))] as string[];
-    const genres = [...new Set(rows.flatMap((r) => (r.winner_title_id ? (data?.films.get(r.winner_title_id)?.title.genres ?? []) : [])))].sort();
+    const years = [...new Set(rows.map((r) => (r.chosen_at ? new Date(r.chosen_at).getFullYear() : null)).filter(Boolean))] as number[];
+    const recs = [...new Set(rows.map((r) => r.chosen_by).filter(Boolean))] as string[];
+    const genres = [...new Set(rows.flatMap((r) => (r.title_id ? (data?.films.get(r.title_id)?.title.genres ?? []) : [])))].sort();
     return { years, recs, genres };
   }, [data]);
 
   if (!data) return <Splash />;
 
   const shown = data.rows.filter((r) => {
-    if (year !== "all" && (!r.ended_at || String(new Date(r.ended_at).getFullYear()) !== year)) return false;
-    if (by !== "all" && r.recommended_by !== by) return false;
-    const film = r.winner_title_id ? data.films.get(r.winner_title_id) : null;
+    if (year !== "all" && (!r.chosen_at || String(new Date(r.chosen_at).getFullYear()) !== year)) return false;
+    if (by !== "all" && r.chosen_by !== by) return false;
+    const film = r.title_id ? data.films.get(r.title_id) : null;
     if (genre !== "all" && !film?.title.genres.includes(genre)) return false;
     if (rating !== "all" && (r.average == null || r.average < Number(rating))) return false;
     return true;
@@ -93,14 +94,14 @@ export function HistoryShelf() {
         <h1 className="font-display text-[clamp(3.4rem,10vw,6.5rem)] uppercase leading-[0.86]">History</h1>
         <Note tilt={-2} className="flex items-center gap-1 text-2xl">
           <Arrow dir="down" className="w-7" />
-          {data.rows.length ? `${data.rows.length} ${data.rows.length === 1 ? "week" : "weeks"} on the shelf` : "every week lands here after its reveal"}
+          {data.rows.length ? `${data.rows.length} ${data.rows.length === 1 ? "week" : "weeks"} on the shelf` : "every week's film lands here"}
         </Note>
       </header>
 
       {data.rows.length ? (
         <div className="-mx-6 flex gap-3 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
           <Filter label="Year" value={year} onChange={setYear} options={[{ value: "all", label: "Any year" }, ...options.years.map((y) => ({ value: String(y), label: String(y) }))]} />
-          <Filter label="Picked by" value={by} onChange={setBy} options={[{ value: "all", label: "Anyone" }, ...options.recs.map((r) => ({ value: r, label: name(r) }))]} />
+          <Filter label="Chosen by" value={by} onChange={setBy} options={[{ value: "all", label: "Anyone" }, ...options.recs.map((r) => ({ value: r, label: name(r) }))]} />
           <Filter label="Genre" value={genre} onChange={setGenre} options={[{ value: "all", label: "Any genre" }, ...options.genres.map((g) => ({ value: g, label: g }))]} />
           <Filter label="Rating" value={rating} onChange={setRating} options={[{ value: "all", label: "Any rating" }, ...[4, 3, 2].map((n) => ({ value: String(n), label: `${n}+ stars` }))]} />
         </div>
@@ -121,10 +122,10 @@ export function HistoryShelf() {
             <li key={i} className="flex flex-col">
               <ul className="grid grid-cols-2 items-end gap-x-5 gap-y-6 px-2 pt-6 sm:grid-cols-4">
                 {row.map((r) => {
-                  const film = r.winner_title_id ? data.films.get(r.winner_title_id) : null;
+                  const film = r.title_id ? data.films.get(r.title_id) : null;
                   return (
                     <li key={r.week_id}>
-                      <Link href={`/g/${group.id}/history/${r.number}`} className="group flex flex-col gap-2">
+                      <Link href={film ? `/g/${group.id}/t/${film.title.id}` : `/g/${group.id}`} className="group flex flex-col gap-2">
                         <span className="font-display text-2xl leading-none">Week {r.number}</span>
                         {film ? (
                           <span className="block transition-transform group-hover:-translate-y-1.5 motion-reduce:transition-none">
@@ -143,28 +144,23 @@ export function HistoryShelf() {
               <div className="h-3 rounded-full bg-[#1b1514] shadow-[0_6px_0_rgb(0_0_0/0.18)]" aria-hidden />
               <ul className="grid grid-cols-2 gap-x-5 px-2 pb-4 pt-3 sm:grid-cols-4">
                 {row.map((r) => {
-                  const film = r.winner_title_id ? data.films.get(r.winner_title_id) : null;
+                  const film = r.title_id ? data.films.get(r.title_id) : null;
                   return (
                     <li key={r.week_id} className="flex flex-col gap-0.5 text-sm">
                       {film ? (
                         <>
                           <span className="text-base font-bold leading-tight">{film.title.title}</span>
                           <span>
-                            {r.recommended_by ? `Picked by ${name(r.recommended_by)}` : r.winner_method === "admin" ? "Chosen by admin" : "From the Wishlist"}
+                            Chosen by {name(r.chosen_by)}
+                            {r.winner_method === "admin" ? ` for ${name(r.chooser_id)}` : ""}
                           </span>
                           <span className="font-semibold">
-                            {r.status === "skipped"
-                              ? "Skipped: nobody rated"
-                              : r.average != null
-                                ? `${stars(r.average)} ★ · ${r.ratings} ${r.ratings === 1 ? "rating" : "ratings"}`
-                                : r.watched
-                                  ? "Rate it to see the average"
-                                  : "Watch it to see the average"}
+                            {r.average != null ? `${stars(r.average)} ★ · ${r.ratings} ${r.ratings === 1 ? "rating" : "ratings"}` : "No ratings yet"}
                           </span>
-                          <span className="opacity-80">{r.picks.length} {r.picks.length === 1 ? "pick" : "picks"}</span>
+                          {!r.watched ? <span className="opacity-80">You haven&rsquo;t watched it yet</span> : null}
                         </>
                       ) : (
-                        <span>{r.skip_reason === "admin" ? "Skipped by an admin" : "No picks that week"}</span>
+                        <span>{r.skip_reason === "admin" ? "Skipped by an admin" : `Nobody chose a film${r.chooser_id ? ` (${name(r.chooser_id)}'s turn)` : ""}`}</span>
                       )}
                     </li>
                   );

@@ -14,7 +14,7 @@ import { GroupProvider, useGroup } from "./group-context";
 // Each part of the group has its own page colour (DESIGN.md).
 const TABS = [
   { href: "", label: "Home", paper: "var(--color-lime)", icon: "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" },
-  { href: "/wishlist", label: "Wishlist", paper: "var(--color-sun)", icon: "M6 3h12v18l-6-4-6 4z" },
+  { href: "/wishlist", label: "Recommend", long: "Recommendations", paper: "var(--color-sun)", icon: "M6 3h12v18l-6-4-6 4z" },
   { href: "/history", label: "History", paper: "var(--color-teal)", icon: "M4 4h3v16H4zM9 4h3v16H9zM14.5 4.5l2.9-.8 4.1 15.5-2.9.8z" },
   { href: "/members", label: "Members", paper: "var(--color-blush)", icon: "M9 11a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0M17 11a3 3 0 100-6M22 20a6 6 0 00-5-5.9" },
 ];
@@ -130,10 +130,8 @@ function Shell({ groupId, children }: { groupId: string; children: ReactNode }) 
   // The film book lays out its own two pages on the table.
   const thread = pathname.startsWith(base + "/t/") && pathname.includes("/takes/");
   const ownPages = pathname.startsWith(base + "/t/") && !thread;
-  // The reveal is the moment of the week: a dark blueprint page, chalk on blue.
-  const reveal = pathname.startsWith(base + "/reveal/");
   // A take's thread is the pink picture-book page.
-  const paper = reveal ? "var(--color-blueprint)" : thread ? "var(--color-blush)" : (current?.paper ?? "var(--color-cream)");
+  const paper = thread ? "var(--color-blush)" : (current?.paper ?? "var(--color-cream)");
 
   return (
     <div className="flex min-h-full flex-1 lg:grid lg:grid-cols-[15.5rem_1fr]">
@@ -156,7 +154,7 @@ function Shell({ groupId, children }: { groupId: string; children: ReactNode }) 
                 }`}
                 style={active ? { color: t.paper } : undefined}
               >
-                {active ? <Circled>{t.label}</Circled> : <span className="px-2">{t.label}</span>}
+                {active ? <Circled>{t.long ?? t.label}</Circled> : <span className="px-2">{t.long ?? t.label}</span>}
               </Link>
             );
           })}
@@ -180,7 +178,7 @@ function Shell({ groupId, children }: { groupId: string; children: ReactNode }) 
         ) : (
           <div className="flex flex-1 flex-col px-2.5 pb-3 sm:px-4 lg:py-5 lg:pl-0 lg:pr-5">
             <div
-              className={`paper page flex flex-1 flex-col overflow-hidden ${reveal ? "paper-dark blueprint" : ""}`}
+              className={"paper page flex flex-1 flex-col overflow-hidden"}
               style={{ ["--paper" as string]: paper, ...(current?.href === "/history" ? { ["--ink-note" as string]: "#1b1514" } : {}) }}
             >
               {children}

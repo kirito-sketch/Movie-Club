@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { use, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, type Variants } from "motion/react";
 import { supabase } from "@/lib/supabase/browser";
 import { GROUP_TITLE_COLUMNS, TITLE_COLUMNS, runtimeText, type GroupTitleRow, type TitleRow } from "@/lib/films";
 import type { MovieDetails } from "@/lib/tmdb/types";
-import { findOnWishlist, setMeToo, type WishlistEntry } from "@/lib/wishlist";
+import { fetchRecommendationFor, type WishlistEntry } from "@/lib/wishlist";
+import { fetchCurrentWeek, stars, type Week } from "@/lib/week";
 import { useSession } from "@/components/session/session-provider";
 import { useReadyGroup } from "@/components/group/group-context";
 import { Button, Notice, Splash } from "@/components/ui";
@@ -19,6 +20,7 @@ import { CoverChooser } from "./cover-chooser";
 import { BookVerdict } from "@/components/week/book-verdict";
 import { DiscussionTab } from "@/components/discussion/discussion-tab";
 import { MakingOf } from "@/components/discussion/making-of";
+import { ChooseSheet } from "@/components/week/choose-sheet";
 
 type Loaded = {
   title: TitleRow;
@@ -28,7 +30,7 @@ type Loaded = {
 
 type Tab = "verdict" | "discussion" | "making-of" | "people";
 const TABS: { id: Tab; label: string }[] = [
-  { id: "verdict", label: "Verdict" },
+  { id: "verdict", label: "Ratings" },
   { id: "discussion", label: "Discussion" },
   { id: "making-of", label: "Making Of" },
   { id: "people", label: "People" },
@@ -62,31 +64,92 @@ function useWide() {
   );
 }
 
-/** The first time someone opens a film, the cover swings open (about 400 ms). Tap skips it. */
-function OpeningCover({ cover, onDone }: { cover: ReactNode; onDone: () => void }) {
+/**
+ * Opening a film opens the book (D84): the cover swings back on its spine, showing its
+ * inside face, and the first page is underneath. It plays every time; a tap skips it.
+ */
+function OpeningCover({ cover, paper, onDone }: { cover: ReactNode; paper: string; onDone: () => void }) {
   const reduce = useReducedMotion();
   useEffect(() => {
-    const t = setTimeout(onDone, reduce ? 250 : 900);
+    const t = setTimeout(onDone, reduce ? 250 : 1250);
     return () => clearTimeout(t);
   }, [onDone, reduce]);
   return (
     <motion.div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-ink/80 backdrop-blur-sm [perspective:1600px]"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-ink/80 backdrop-blur-sm [perspective:1800px]"
       initial={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.25 }}
       onClick={onDone}
       aria-hidden
     >
+      {/* The book slides right as it opens, so the open spread ends up centred. */}
       <motion.div
-        className="w-48 origin-left [transform-style:preserve-3d] sm:w-60"
-        initial={{ rotateY: 0 }}
-        animate={reduce ? { opacity: 0 } : { rotateY: -105 }}
-        transition={{ delay: reduce ? 0 : 0.35, duration: reduce ? 0.25 : 0.4, ease: [0.4, 0, 0.2, 1] }}
+        className="relative w-44 [transform-style:preserve-3d] sm:w-56"
+        initial={{ x: 0, rotateX: 18 }}
+        animate={reduce ? { opacity: 0 } : { x: "50%", rotateX: 8 }}
+        transition={{ delay: 0.2, duration: 0.8, ease: [0.4, 0, 0.2, 1] }}
       >
-        {cover}
+        {/* The first page, waiting under the cover. */}
+        <div
+          className="absolute inset-0 rounded-r-[var(--radius-frame)] bg-[var(--paper)] shadow-[inset_14px_0_18px_-12px_rgb(0_0_0/0.35)]"
+          style={{ ["--paper" as string]: paper }}
+        >
+          <div className="mx-5 mt-8 h-2 w-2/3 rounded bg-text/20" />
+          <div className="mx-5 mt-3 h-2 w-1/2 rounded bg-text/15" />
+          <div className="mx-5 mt-3 h-2 w-3/5 rounded bg-text/15" />
+        </div>
+        {/* The cover: front and inside, each hidden when facing away, turning on the left edge. */}
+        <motion.div
+          className="relative origin-left [transform-style:preserve-3d]"
+          initial={{ rotateY: 0 }}
+          animate={reduce ? {} : { rotateY: -178 }}
+          transition={{ delay: 0.2, duration: 0.8, ease: [0.45, 0, 0.2, 1] }}
+        >
+          <div className="[backface-visibility:hidden]">{cover}</div>
+          <div
+            className="absolute inset-0 rounded-[var(--radius-frame)] bg-[var(--paper)] [backface-visibility:hidden] [transform:rotateY(180deg)] shadow-[inset_-14px_0_18px_-12px_rgb(0_0_0/0.35)]"
+            style={{ ["--paper" as string]: paper }}
+          />
+        </motion.div>
       </motion.div>
     </motion.div>
+  );
+}
+
+/**
+ * Turning a page (D84). Forward: the page you were on lifts off its spine edge and swings
+ * away, showing the next one underneath. Back: the earlier page swings in and lands. The
+ * spine is the left edge: the gutter on desktop, the left side of the phone.
+ */
+const TURN: Variants = {
+  enter: (dir: number) => (dir < 0 ? { rotateY: -92, filter: "brightness(0.75)" } : { rotateY: 0, filter: "brightness(1)" }),
+  center: { rotateY: 0, filter: "brightness(1)", transition: { duration: 0.34, ease: [0.25, 0.1, 0.25, 1] } },
+  exit: (dir: number) =>
+    dir > 0
+      ? { rotateY: -92, filter: "brightness(0.75)", transition: { duration: 0.3, ease: [0.55, 0, 0.75, 0.4] } }
+      : { opacity: 0, transition: { duration: 0 } },
+};
+
+function PageTurn({ turnKey, dir, className, children }: { turnKey: string; dir: number; className?: string; children: ReactNode }) {
+  const reduce = useReducedMotion();
+  const d = reduce ? 0 : dir;
+  return (
+    <div className={`[perspective:2200px] ${className ?? ""}`}>
+      <AnimatePresence initial={false} mode="wait" custom={d}>
+        <motion.div
+          key={turnKey}
+          custom={d}
+          variants={TURN}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          className="origin-left [backface-visibility:hidden] [transform-style:preserve-3d]"
+        >
+          {children}
+        </motion.div>
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -126,8 +189,9 @@ function LeftPage({
   canEdit,
   canRemove,
   country,
+  canChoose,
   onChangeCover,
-  onMeToo,
+  onChoose,
   onRemove,
   onTurn,
 }: {
@@ -138,8 +202,9 @@ function LeftPage({
   canEdit: boolean;
   canRemove: boolean;
   country: string;
+  canChoose: boolean;
   onChangeCover: () => void;
-  onMeToo: () => void;
+  onChoose: () => void;
   onRemove: () => void;
   onTurn: () => void;
 }) {
@@ -149,7 +214,6 @@ function LeftPage({
   const cert = details?.certification ?? title.certification_by_country?.[country] ?? null;
   const meta = [title.year, runtimeText(title.runtime), ...(title.genres ?? []).slice(0, 3)].filter(Boolean).join(" · ");
   const recommender = gt.recommended_by ? (gt.recommended_by === myId ? "you" : (names[gt.recommended_by] ?? "a former member")) : null;
-  const mine = wish?.me_toos.some((m) => m.profile_id === myId) ?? false;
 
   return (
     <article className="@container flex flex-col gap-7 px-5 pb-10 pt-5 sm:px-8 sm:pt-8">
@@ -202,24 +266,24 @@ function LeftPage({
               Recommended by {recommender}
               <Arrow dir="down-right" className="w-8" />
             </Note>
+            {wish ? (
+              <p className="font-hand text-xl font-semibold">
+                {wish.adderScore != null
+                  ? `${recommender === "you" ? "You have" : `${recommender} has`} seen it: ★ ${stars(wish.adderScore)}`
+                  : `${recommender === "you" ? "You want" : `${recommender} wants`} to see it`}
+              </p>
+            ) : null}
             {wish?.pitch ? <p className="note text-[1.9rem] leading-[1.05]">&ldquo;{wish.pitch}&rdquo;</p> : null}
             {wish ? (
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                {wish.added_by !== myId ? (
-                  <button
-                    type="button"
-                    aria-pressed={mine}
-                    onClick={onMeToo}
-                    className={`btn btn-sm ${mine ? "btn-on" : ""}`}
-                  >
-                    {mine ? <span aria-hidden>✓</span> : null}Me too{wish.me_toos.length ? ` · ${wish.me_toos.length}` : ""}
-                  </button>
-                ) : (
-                  <span className="font-hand text-lg font-semibold text-muted">{wish.me_toos.length ? `${wish.me_toos.length} Me too` : "On the Wishlist"}</span>
-                )}
+                {canChoose ? (
+                  <Button variant="primary" className="btn-sm" onClick={onChoose}>
+                    Choose this
+                  </Button>
+                ) : null}
                 {canRemove || wish.added_by === myId ? (
                   <button type="button" onClick={onRemove} className="link px-2 text-sm text-muted hover:text-danger">
-                    Remove from Wishlist
+                    Remove from Recommendations
                   </button>
                 ) : null}
               </div>
@@ -304,12 +368,14 @@ function RightPage({
   data,
   details,
   tab,
+  dir,
   setTab,
   onBack,
 }: {
   data: Loaded;
   details: MovieDetails | null;
   tab: Tab;
+  dir: number;
   setTab: (t: Tab) => void;
   onBack: () => void;
 }) {
@@ -344,7 +410,8 @@ function RightPage({
           })}
         </div>
       </div>
-      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="flex-1 px-5 py-8 lg:px-10">
+      <PageTurn turnKey={tab} dir={dir} className="flex-1">
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="px-5 py-8 lg:px-10">
         {tab === "verdict" ? (
           <BookVerdict groupId={groupId} titleId={data.title.id} title={data.title.title} />
         ) : tab === "discussion" ? (
@@ -355,6 +422,7 @@ function RightPage({
           <People details={details} />
         )}
       </div>
+      </PageTurn>
     </section>
   );
 }
@@ -372,10 +440,17 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
   // ?tab=discussion (back from a take's thread) opens straight onto that tab.
   const asked = useSearchParams().get("tab");
   const askedTab = TABS.find((t) => t.id === asked)?.id ?? null;
-  const [page, setPage] = useState<"left" | "right">(askedTab ? "right" : "left");
-  const [tab, setTab] = useState<Tab>(askedTab ?? "verdict");
+  const [page, setPageState] = useState<{ at: "left" | "right"; dir: number }>({ at: askedTab ? "right" : "left", dir: 0 });
+  const [tabState, setTabState] = useState<{ tab: Tab; dir: number }>({ tab: askedTab ?? "verdict", dir: 0 });
+  const tab = tabState.tab;
+  const setPage = (at: "left" | "right") => setPageState((p) => (p.at === at ? p : { at, dir: at === "right" ? 1 : -1 }));
+  const setTab = (t: Tab) =>
+    setTabState((p) => (p.tab === t ? p : { tab: t, dir: Math.sign(TABS.findIndex((x) => x.id === t) - TABS.findIndex((x) => x.id === p.tab)) }));
   const [choosing, setChoosing] = useState(false);
-  const [opening, setOpening] = useState(false);
+  const [choosingFilm, setChoosingFilm] = useState(false);
+  const [week, setWeek] = useState<Week | null>(null);
+  // Opening a film opens the book, every time; not when coming back to a tab from a thread.
+  const [opening, setOpening] = useState(!askedTab);
   const [message, setMessage] = useState<string | null>(null);
 
   const wide = useWide();
@@ -387,21 +462,13 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
       if (!alive) return;
       setData(d);
       if (!d) return;
-      const key = `mc-opened:${group.id}:${titleId}`;
-      try {
-        if (!localStorage.getItem(key)) {
-          localStorage.setItem(key, "1");
-          setOpening(true);
-        }
-      } catch {
-        // Private browsing: just open the book.
-      }
       if (d.title.tmdb_id) {
         fetch(`/api/tmdb/movie/${d.title.tmdb_id}?country=${country}`)
           .then((r) => (r.ok ? r.json() : null))
           .then((m) => alive && setDetails(m as MovieDetails | null));
-        findOnWishlist(group.id, d.title.tmdb_id).then((w) => alive && setWish(w));
-      } else setWish(null);
+      }
+      fetchRecommendationFor(group.id, titleId).then((w) => alive && setWish(w));
+      fetchCurrentWeek(group.id).then((w) => alive && setWeek(w));
     });
     return () => {
       alive = false;
@@ -417,31 +484,21 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
         <h1 className="font-display text-4xl uppercase">This film isn&rsquo;t in this group</h1>
         <p className="text-muted">It may have been removed, or it belongs to another group.</p>
         <Link href={`/g/${group.id}/wishlist`} className="link">
-          Back to the Wishlist
+          Back to the Recommendations
         </Link>
       </main>
     );
   }
 
   const canEdit = data.gt.recommended_by === me.id || role !== "member";
-
-  async function meToo() {
-    if (!wish || !me) return;
-    const mine = wish.me_toos.some((m) => m.profile_id === me.id);
-    const count = await setMeToo(wish.id, !mine);
-    if (count === null) return setMessage("Could not save that. Try again.");
-    setWish({
-      ...wish,
-      me_toos: mine ? wish.me_toos.filter((m) => m.profile_id !== me.id) : [...wish.me_toos, { profile_id: me.id }],
-    });
-  }
+  const canChoose = !!wish && week?.status === "choosing" && (week.chooser_id === me.id || role !== "member");
 
   async function remove() {
-    if (!wish || !data || !window.confirm(`Remove ${data.title.title} from the Wishlist?`)) return;
+    if (!wish || !data || !window.confirm(`Remove ${data.title.title} from the Recommendations?`)) return;
     const { error } = await supabase().rpc("remove_wishlist_item", { p_item: wish.id });
     if (error) return setMessage("Could not remove it. Try again.");
     setWish(null);
-    setMessage("Removed from the Wishlist.");
+    setMessage("Removed from the Recommendations.");
   }
 
   const left = (
@@ -453,13 +510,16 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
       canEdit={canEdit}
       canRemove={role !== "member"}
       country={country}
+      canChoose={canChoose}
       onChangeCover={() => setChoosing(true)}
-      onMeToo={meToo}
+      onChoose={() => setChoosingFilm(true)}
       onRemove={remove}
       onTurn={() => setPage("right")}
     />
   );
-  const right = <RightPage data={data} details={details} tab={tab} setTab={setTab} onBack={() => setPage("left")} />;
+  const right = (
+    <RightPage data={data} details={details} tab={tab} dir={tabState.dir} setTab={setTab} onBack={() => setPage("left")} />
+  );
 
   const leftPaper = { ["--paper" as string]: pageTint(data.gt.spine_color) };
   const rightPaper = { ["--paper" as string]: "var(--color-cream)" };
@@ -486,40 +546,51 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
           </div>
         </div>
       ) : (
-      // Mobile: one page at a time; swipe or tap the corner to turn.
-      <div className="overflow-hidden px-2.5 pb-3">
-        <AnimatePresence initial={false} mode="popLayout">
-          <motion.div
-            key={page}
-            initial={{ x: page === "right" ? "100%" : "-100%", opacity: 0.4 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: page === "right" ? "-100%" : "100%", opacity: 0.4 }}
-            transition={{ duration: 0.28, ease: [0.4, 0, 0.2, 1] }}
-            drag="x"
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.15}
-            dragDirectionLock
-            onDragEnd={(_, info) => {
-              if (info.offset.x < -80 && page === "left") setPage("right");
-              if (info.offset.x > 80 && page === "right") setPage("left");
-            }}
-          >
-            <div className="paper page min-h-[80dvh] overflow-hidden" style={page === "left" ? leftPaper : rightPaper}>
-              {page === "left" ? left : right}
-            </div>
-          </motion.div>
-        </AnimatePresence>
-      </div>
+      // Mobile: one page at a time, turning on its left edge like a page; swipe or tap to turn.
+      <motion.div
+        className="overflow-hidden px-2.5 pb-3"
+        style={{ touchAction: "pan-y" }}
+        onPanEnd={(_, info) => {
+          if (Math.abs(info.offset.y) > Math.abs(info.offset.x)) return;
+          if (info.offset.x < -70 && page.at === "left") setPage("right");
+          if (info.offset.x > 70 && page.at === "right") setPage("left");
+        }}
+      >
+        <PageTurn turnKey={page.at} dir={page.dir}>
+          <div className="paper page min-h-[80dvh] overflow-hidden" style={page.at === "left" ? leftPaper : rightPaper}>
+            {page.at === "left" ? left : right}
+          </div>
+        </PageTurn>
+      </motion.div>
       )}
 
       <AnimatePresence>
         {opening ? (
           <OpeningCover
             cover={<BookCover title={data.title} groupTitle={data.gt} size="w500" eager />}
+            paper={pageTint(data.gt.spine_color)}
             onDone={doneOpening}
           />
         ) : null}
       </AnimatePresence>
+
+      {choosingFilm && week ? (
+        <ChooseSheet
+          week={week}
+          myId={me.id}
+          country={country}
+          allowRewatches={group.allow_rewatches}
+          forName={null}
+          initialTitleId={data.title.id}
+          onClose={() => setChoosingFilm(false)}
+          onDone={() => {
+            setChoosingFilm(false);
+            setWish(null);
+            setMessage(`${data.title.title} is this week's film.`);
+            fetchCurrentWeek(group.id).then(setWeek);
+          }}
+        />
+      ) : null}
 
       {choosing ? (
         <CoverChooser

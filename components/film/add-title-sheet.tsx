@@ -3,17 +3,80 @@
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { authHeaders, supabase } from "@/lib/supabase/browser";
-import { sampleImage, toneFor } from "@/lib/color";
+import { supabase } from "@/lib/supabase/browser";
 import { runtimeText } from "@/lib/films";
-import { tmdbImage } from "@/lib/tmdb/image";
 import type { MovieDetails, MovieResult, SearchResponse, SearchResult } from "@/lib/tmdb/types";
-import { fetchWishlistEntry, findOnWishlist, setMeToo, type WishlistEntry } from "@/lib/wishlist";
+import { ensureTitle, fetchWishlistEntry, findOnWishlist, type WishlistEntry } from "@/lib/wishlist";
+import { rateFilm, stars, weekError } from "@/lib/week";
+import { StarInput } from "@/components/week/stars";
 import { Button, Notice, Spinner } from "@/components/ui";
+import { Note } from "@/components/ui/hand";
 import { CastRow, KeyCrew, SampleDataNote, TrailerOverlay, useCountryName, WhereToWatch } from "./film-bits";
 import { TmdbImg } from "./poster";
 
-const PITCH_MAX = 140;
+const WHY_MAX = 280;
+const THOUGHTS_MAX = 5000;
+
+const box =
+  "resize-none rounded-2xl border-2 border-text/70 bg-raised px-4 py-3 text-text placeholder:text-faint focus:border-text focus:outline-none";
+
+/** "I've seen it" or "I want to see it": the first thing anyone says about a film (D77). */
+function SeenChoice({ seen, onChange }: { seen: boolean | null; onChange: (v: boolean) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Have you seen it?" className="grid grid-cols-2 gap-2">
+      {[
+        { v: true, label: "I've seen it" },
+        { v: false, label: "I want to see it" },
+      ].map((o) => (
+        <button
+          key={o.label}
+          type="button"
+          role="radio"
+          aria-checked={seen === o.v}
+          onClick={() => onChange(o.v)}
+          className={`btn ${seen === o.v ? "btn-on" : ""}`}
+        >
+          {seen === o.v ? <span aria-hidden>✓</span> : null}
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Stars and "my thoughts", for someone who has seen the film. */
+function SeenFields({
+  score,
+  setScore,
+  thoughts,
+  setThoughts,
+}: {
+  score: number | null;
+  setScore: (v: number | null) => void;
+  thoughts: string;
+  setThoughts: (v: string) => void;
+}) {
+  return (
+    <>
+      <div className="flex flex-col items-start gap-1">
+        <span className="label">Your stars</span>
+        <StarInput value={score} onChange={setScore} label="Your rating, in half stars" half size={40} />
+      </div>
+      <label className="flex flex-col gap-1.5">
+        <span className="label">My thoughts (optional, spoilers are fine)</span>
+        <textarea
+          value={thoughts}
+          maxLength={THOUGHTS_MAX}
+          rows={3}
+          onChange={(e) => setThoughts(e.target.value)}
+          placeholder="What stayed with you?"
+          className={`${box} font-serif text-lg`}
+        />
+        <span className="text-sm text-muted">Only people who have watched it can read this.</span>
+      </label>
+    </>
+  );
+}
 
 type SearchState =
   | { status: "idle" }
@@ -212,7 +275,6 @@ function PreviewStep({
   myProfileId,
   onBack,
   onAdded,
-  onMeToo,
 }: {
   basic: MovieResult;
   groupId: string;
@@ -220,13 +282,16 @@ function PreviewStep({
   myProfileId: string;
   onBack: () => void;
   onAdded: (a: Added) => void;
-  onMeToo: (itemId: string, count: number, mine: boolean) => void;
 }) {
   const countryName = useCountryName(country);
   const [details, setDetails] = useState<MovieDetails | null>(null);
   const [detailsError, setDetailsError] = useState<string | null>(null);
   const [existing, setExisting] = useState<WishlistEntry | null | undefined>(undefined);
-  const [pitch, setPitch] = useState("");
+  const [seen, setSeen] = useState<boolean | null>(null);
+  const [score, setScore] = useState<number | null>(null);
+  const [why, setWhy] = useState("");
+  const [thoughts, setThoughts] = useState("");
+  const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [trailerOpen, setTrailerOpen] = useState(false);
@@ -249,59 +314,50 @@ function PreviewStep({
 
   const year = details?.year ?? basic.year;
   const meta = [year, runtimeText(details?.runtime), ...(details?.genres.slice(0, 3) ?? [])].filter(Boolean).join(" · ");
-  const mine = existing?.me_toos.some((m) => m.profile_id === myProfileId) ?? false;
+  const ready = !!details && seen !== null && (!seen || score != null);
 
   async function add() {
-    if (!details) return;
+    if (!details || !ready) return;
     setBusy(true);
     setError(null);
     try {
-      const defaultArt = details.textlessPosterPath ?? details.posterPath;
-      const [res, spine, band] = await Promise.all([
-        fetch("/api/titles", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...(await authHeaders()) },
-          body: JSON.stringify({ tmdbId: details.tmdbId }),
-        }),
-        defaultArt ? sampleImage(tmdbImage(defaultArt, "w92")!) : Promise.resolve(null),
-        details.textlessPosterPath ? sampleImage(tmdbImage(details.textlessPosterPath, "w92")!, "bottom") : Promise.resolve(null),
-      ]);
-      if (!res.ok) throw new Error("title");
-      const { titleId } = (await res.json()) as { titleId: string };
-      const { data, error: err } = await supabase().rpc("add_to_wishlist", {
+      const t = await ensureTitle(details);
+      const { data, error: err } = await supabase().rpc("recommend", {
         p_group: groupId,
-        p_title: titleId,
-        p_pitch: pitch.trim() || null,
-        p_spine_color: spine?.hex ?? null,
-        p_logo_tone: toneFor(band),
+        p_title: t.titleId,
+        p_why: why.trim() || null,
+        p_score: seen ? score : null,
+        p_thoughts: seen ? thoughts.trim() || null : null,
+        p_spine_color: t.spine,
+        p_logo_tone: t.tone,
       });
       if (err) throw err;
       const result = data as { status: "ok" | "duplicate"; item_id: string };
       const entry = await fetchWishlistEntry(result.item_id);
       if (!entry) throw new Error("entry");
       if (result.status === "duplicate") {
+        // Someone beat you to it: your stars still saved.
         setExisting(entry);
+        if (seen) setSaved(`Your ${stars(score)} stars are saved.`);
         setBusy(false);
         return;
       }
       onAdded({ entry });
-    } catch {
-      setError("Could not add it. Check your connection and try again.");
+    } catch (e) {
+      setError(weekError((e as { message?: string }).message));
       setBusy(false);
     }
   }
 
-  async function meToo() {
-    if (!existing) return;
+  /** Already recommended by someone else: add your own stars to it. */
+  async function rateExisting() {
+    if (!existing || score == null) return;
     setBusy(true);
-    const count = await setMeToo(existing.id, !mine);
+    setError(null);
+    const { error: err } = await rateFilm(groupId, existing.title.id, score, thoughts.trim() || null);
     setBusy(false);
-    if (count === null) return setError("Could not save that. Try again.");
-    const me_toos = mine
-      ? existing.me_toos.filter((m) => m.profile_id !== myProfileId)
-      : [...existing.me_toos, { profile_id: myProfileId }];
-    setExisting({ ...existing, me_toos });
-    onMeToo(existing.id, count, !mine);
+    if (err) return setError(weekError(err.message));
+    setSaved(`Your ${stars(score)} stars are saved. The group can see them.`);
   }
 
   return (
@@ -376,33 +432,44 @@ function PreviewStep({
           <div className="h-11" />
         ) : existing ? (
           <>
-            <p className="text-sm">
-              Already on the Wishlist, added by {existing.added_by === myProfileId ? "you" : (existing.adder?.display_name ?? "a former member")}.
+            <p>
+              Already recommended by <b>{existing.added_by === myProfileId ? "you" : (existing.adder?.display_name ?? "a former member")}</b>
+              {existing.adderScore != null ? `, who gave it ${stars(existing.adderScore)} stars` : ""}.
             </p>
-            {existing.added_by !== myProfileId ? (
-              <Button variant={mine ? "secondary" : "primary"} busy={busy} onClick={meToo} aria-pressed={mine}>
-                {mine ? "You said me too" : "Me too"} · {existing.me_toos.length}
-              </Button>
+            {existing.added_by !== myProfileId && !saved ? (
+              <>
+                <p className="note text-2xl">Seen it too? Add your stars.</p>
+                <SeenFields score={score} setScore={setScore} thoughts={thoughts} setThoughts={setThoughts} />
+                <Button variant="primary" busy={busy} disabled={score == null} onClick={rateExisting}>
+                  Save my stars
+                </Button>
+              </>
             ) : null}
+            {saved ? <Note tilt={-2} className="text-2xl">{saved}</Note> : null}
           </>
         ) : (
           <>
-            <label className="flex flex-col gap-1.5">
-              <span className="note text-2xl">Your pitch (optional): why should the group watch it?</span>
-              <textarea
-                value={pitch}
-                maxLength={PITCH_MAX}
-                rows={2}
-                onChange={(e) => setPitch(e.target.value)}
-                placeholder="Why the group should watch it"
-                className="resize-none rounded-2xl border-2 border-text/70 bg-raised px-4 py-3 font-hand text-2xl font-semibold text-text placeholder:text-faint focus:border-text focus:outline-none"
-              />
-              <span className="self-end text-sm text-muted">
-                {pitch.length}/{PITCH_MAX}
-              </span>
-            </label>
-            <Button variant="primary" busy={busy} disabled={!details} onClick={add}>
-              Add to Wishlist
+            <p className="note text-2xl">Have you seen it?</p>
+            <SeenChoice seen={seen} onChange={setSeen} />
+            {seen ? <SeenFields score={score} setScore={setScore} thoughts={thoughts} setThoughts={setThoughts} /> : null}
+            {seen !== null ? (
+              <label className="flex flex-col gap-1.5">
+                <span className="label">{seen ? "Why watch it (no spoilers)" : "Why you want to see it"} (optional)</span>
+                <textarea
+                  value={why}
+                  maxLength={WHY_MAX}
+                  rows={2}
+                  onChange={(e) => setWhy(e.target.value)}
+                  placeholder={seen ? "Go in knowing nothing." : "Everyone keeps telling me to."}
+                  className={`${box} font-hand text-2xl font-semibold`}
+                />
+                <span className="self-end text-sm text-muted">
+                  {why.length}/{WHY_MAX}
+                </span>
+              </label>
+            ) : null}
+            <Button variant="primary" busy={busy} disabled={!ready} onClick={add}>
+              Recommend it
             </Button>
           </>
         )}
@@ -414,21 +481,19 @@ function PreviewStep({
   );
 }
 
-/** Add a title: search, preview, add (PRD 7.7). A dialog over the Wishlist. */
+/** Recommend a film: search, preview, say whether you have seen it (PRD 7.7, D77). */
 export function AddTitleSheet({
   groupId,
   country,
   myProfileId,
   onClose,
   onAdded,
-  onMeToo,
 }: {
   groupId: string;
   country: string;
   myProfileId: string;
   onClose: () => void;
   onAdded: (entry: WishlistEntry) => void;
-  onMeToo: (itemId: string, count: number, mine: boolean) => void;
 }) {
   const [picked, setPicked] = useState<MovieResult | null>(null);
   const [query, setQuery] = useState("");
@@ -458,7 +523,7 @@ export function AddTitleSheet({
         ref={panel}
         role="dialog"
         aria-modal="true"
-        aria-label="Add a film"
+        aria-label="Recommend a film"
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, ease: "easeOut" }}
@@ -467,7 +532,7 @@ export function AddTitleSheet({
         style={{ ["--paper" as string]: "var(--color-cream)" }}
       >
         <header className="flex items-center justify-between px-5 pb-3 pt-4">
-          <h2 className="font-display text-3xl uppercase leading-none">Add a film</h2>
+          <h2 className="font-display text-3xl uppercase leading-none">Recommend a film</h2>
           <button type="button" onClick={onClose} className="tap rounded-full px-3 font-hand text-2xl font-semibold text-muted hover:text-text">
             Close
           </button>
@@ -481,7 +546,6 @@ export function AddTitleSheet({
             myProfileId={myProfileId}
             onBack={() => setPicked(null)}
             onAdded={({ entry }) => onAdded(entry)}
-            onMeToo={onMeToo}
           />
         ) : (
           <SearchStep query={query} setQuery={setQuery} active={active} setActive={setActive} onOpen={open} />

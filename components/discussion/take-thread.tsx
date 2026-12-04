@@ -111,7 +111,7 @@ export function TakeThread({ params }: { params: Promise<{ titleId: string; take
         <div className="flex flex-col gap-3 rounded-3xl border-2 border-dashed border-text/40 p-8">
           <p className="font-display text-4xl uppercase leading-none">Not open to you yet</p>
           <Scribble className="w-48 text-marker" />
-          <p className="max-w-md text-lg">This take is behind the discussion gate: watch the film and rate it, or wait for the reveal. It may also have been deleted.</p>
+          <p className="max-w-md text-lg">This take is behind the discussion gate: mark the film watched to read it. It may also have been deleted.</p>
         </div>
         <ButtonLink href={back}>Back to the film</ButtonLink>
       </div>
@@ -120,7 +120,7 @@ export function TakeThread({ params }: { params: Promise<{ titleId: string; take
 
   const take = s.take;
   const week = s.week;
-  const revealed = week.status === "revealed";
+  const revealed = week.status === "watching";
   const byParent = (parent: string | null) => s.replies.filter((r) => r.parent_id === parent);
   const reactionsFor = (type: "take" | "reply", id: string) => s.reactions.filter((r) => r.target_type === type && r.target_id === id);
   const sides = [

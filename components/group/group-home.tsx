@@ -3,9 +3,10 @@
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { publicUrl } from "@/lib/supabase/browser";
-import { fetchCurrentWeek, useLoader, useMembers, type Week } from "@/lib/week";
+import { catchUp, fetchCurrentWeek, useLoader, useMembers, type Week } from "@/lib/week";
 import { useSession } from "@/components/session/session-provider";
 import { ThisWeek } from "@/components/week/this-week";
+import { StillOpen } from "@/components/week/still-open";
 import { formatLocal, nextWeekStart } from "@/lib/time";
 import { describeTime } from "@/lib/schedule";
 import { Avatar } from "@/components/avatar/avatar";
@@ -15,17 +16,17 @@ import { Arrow, Circled, Note, Sparkle } from "@/components/ui/hand";
 import { Activity } from "./activity";
 import { useReadyGroup } from "./group-context";
 
-const PHASES = ["Picks", "Vote", "Watch", "Rate", "Reveal"];
+const PHASES = ["Recommend", "Choose", "Watch", "Rate"];
 
-/** Which of the five steps is circled on the cover. */
+/** Which of the four steps is circled on the cover (D76). */
 function phaseIndex(week: Week | null | undefined): number {
   if (!week) return 0;
-  return { picks: 0, voting: 1, watching: 2, revealed: 4, skipped: 0 }[week.status];
+  return { choosing: 1, watching: 2, skipped: 0 }[week.status];
 }
 
 /**
- * Group home (7.5): the group's cover, then this week as it stands, which changes with the
- * phase (pick, vote, watch and rate, reveal). Before week 1 the group fills its Wishlist.
+ * Group home (7.5, D78): the group's cover, then this week: whose turn it is to choose, or
+ * the film everyone is watching. Earlier films you have not seen stay open below it.
  */
 export function GroupHome() {
   const { group, role } = useReadyGroup();
@@ -37,7 +38,8 @@ export function GroupHome() {
   const [nextStart] = useState(() =>
     nextWeekStart(new Date(), group.week_start_dow, group.week_start_time, group.timezone),
   );
-  const [week, reloadWeek] = useLoader(useCallback(() => fetchCurrentWeek(group.id), [group.id]));
+  // Start the week if it is due before reading it, so nobody waits for the clock.
+  const [week, reloadWeek] = useLoader(useCallback(() => catchUp(group.id).then(() => fetchCurrentWeek(group.id)), [group.id]));
   const current = phaseIndex(week);
 
   // The clock moves weeks along on the server: look again when the tab comes back, and each minute.
@@ -62,7 +64,7 @@ export function GroupHome() {
           <img src={cover} alt="" className="absolute inset-0 size-full object-cover opacity-25 mix-blend-multiply" />
         ) : null}
         <p className="label relative">
-          {week ? `Week ${week.number}` : "Before week 1"} · {group.paused ? "Paused" : "New every week"}
+          {week ? `Week ${week.number}` : "Before week 1"} · {group.paused ? "Paused" : "One film a week"}
         </p>
         <h1 className="relative font-display text-[clamp(3.2rem,11vw,7.5rem)] uppercase leading-[0.86] tracking-tight [text-wrap:balance]">
           {group.name}
@@ -89,7 +91,7 @@ export function GroupHome() {
         <div className="flex flex-col gap-8">
           {welcome ? <InstallPrompt firstTime /> : <InstallPrompt />}
 
-          {week === undefined || !me ? null : week && (!week.ended_at || (nextStart && new Date(week.ended_at).getTime() > nextStart.getTime() - 7 * 86400000)) ? (
+          {week === undefined || !me ? null : week ? (
             <ThisWeek
               key={`${week.id}-${week.status}`}
               week={week}
@@ -103,17 +105,15 @@ export function GroupHome() {
           ) : (
           <section className="flex flex-col gap-3">
             <h2 className="font-heavy text-[clamp(1.6rem,4vw,2.4rem)] uppercase leading-[0.95]">
-              {week ? `Week ${week.number + 1}` : "Week 1"} starts {nextStart ? formatLocal(nextStart) : "soon"}
+              {group.paused ? "The group is paused" : `Week 1 starts ${nextStart ? formatLocal(nextStart) : "soon"}`}
             </h2>
             <p className="max-w-prose text-lg leading-relaxed">
-              Picks close {describeTime(group.picks_close_dow, group.picks_close_time)}, the vote closes{" "}
-              {describeTime(group.vote_close_dow, group.vote_close_time)}, and ratings are revealed{" "}
-              {describeTime(group.reveal_dow, group.reveal_time)} ({group.timezone.replaceAll("_", " ")} time). Until then,
-              fill the Wishlist with films you want to watch together.
+              Each {describeTime(group.week_start_dow, group.week_start_time)} ({group.timezone.replaceAll("_", " ")} time) it is
+              someone&rsquo;s turn to choose the film. Until then, recommend films you have loved or want to see.
             </p>
             <div className="mt-2 flex items-center gap-3">
               <ButtonLink href={`/g/${group.id}/wishlist`} variant="primary">
-                Open the Wishlist
+                Recommend a film
               </ButtonLink>
               <Note tilt={-6} className="hidden text-2xl sm:block">
                 start here!
@@ -121,6 +121,8 @@ export function GroupHome() {
             </div>
           </section>
           )}
+
+          <StillOpen groupId={group.id} currentWeekId={week?.id ?? null} />
 
           <section className="flex flex-col gap-4">
             <h2 className="font-display text-3xl uppercase leading-none">

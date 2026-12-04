@@ -67,7 +67,7 @@ export async function fetchTitleWeek(groupId: string, titleId: string): Promise<
     .select("*")
     .eq("group_id", groupId)
     .eq("winner_title_id", titleId)
-    .in("status", ["watching", "revealed"])
+    .eq("status", "watching")
     .order("number", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -104,16 +104,6 @@ export async function fetchCredits(weekId: string): Promise<Credit[]> {
     .select("profile_id, credited_profile_id, take_id, reply_id")
     .eq("week_id", weekId);
   return (data ?? []) as Credit[];
-}
-
-export async function fetchMyCallout(weekId: string, me: string) {
-  const { data } = await supabase()
-    .from("callouts")
-    .select("score, others_average, dismissed_at, answered_take_id")
-    .eq("week_id", weekId)
-    .eq("profile_id", me)
-    .maybeSingle();
-  return (data as { score: number; others_average: number; dismissed_at: string | null; answered_take_id: string | null } | null) ?? null;
 }
 
 /** My changes of mind this week that I have not credited yet. */
@@ -165,7 +155,7 @@ export function useLive(key: string | null, tables: string[], filter: string, on
 export function discussionError(message: string | undefined): string {
   switch (message) {
     case "not_yet":
-      return "Watch it and rate it first, or wait for the reveal.";
+      return "Mark it watched first.";
     case "take_too_long":
       return "Keep a take to 200 characters.";
     case "reply_too_long":

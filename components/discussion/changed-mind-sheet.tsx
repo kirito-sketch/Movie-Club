@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/browser";
 import { discussionError, fetchUncreditedChange } from "@/lib/discussion";
-import { fetchMyRating, stars, type MyRating, type Week } from "@/lib/week";
+import { fetchMine, rateFilm, stars, type Mine, type Week } from "@/lib/week";
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui";
 import { Note } from "@/components/ui/hand";
 import { StarInput, StarRow } from "@/components/week/stars";
 
-type Loaded = { mine: MyRating; change: { id: string; from_score: number; to_score: number } | null };
+type Loaded = { mine: Mine; change: { id: string; from_score: number; to_score: number } | null };
 
 /**
  * "This changed my mind" (8.12): move your rating, then the take or reply that did it gets
@@ -37,7 +37,7 @@ export function ChangedMindSheet({
 
   useEffect(() => {
     let alive = true;
-    Promise.all([fetchMyRating(week.id, week.winner_title_id!, me), fetchUncreditedChange(week.id, me)]).then(([mine, change]) => {
+    Promise.all([fetchMine(week.group_id, week.winner_title_id!, me), fetchUncreditedChange(week.id, me)]).then(([mine, change]) => {
       if (!alive) return;
       setS({ mine, change });
       setScore(mine.score);
@@ -45,7 +45,7 @@ export function ChangedMindSheet({
     return () => {
       alive = false;
     };
-  }, [week.id, week.winner_title_id, me]);
+  }, [week.id, week.group_id, week.winner_title_id, me]);
 
   async function credit() {
     const { error: e } = await supabase().rpc("credit_mind_change", {
@@ -62,14 +62,8 @@ export function ChangedMindSheet({
     setError(null);
     try {
       if (changeFirst) {
-        // Keep the review and craft ratings as they are: rate_title saves them all together.
-        const crafts = s.mine.review?.crafts ?? {};
-        const { error: e } = await supabase().rpc("rate_title", {
-          p_week: week.id,
-          p_score: score,
-          p_review: s.mine.review?.body ?? null,
-          p_crafts: Object.fromEntries(Object.entries(crafts).filter(([, v]) => v != null)),
-        });
+        // Only the stars change: leaving thoughts out keeps them as they are.
+        const { error: e } = await rateFilm(week.group_id, week.winner_title_id!, score!, null);
         if (e) throw new Error(e.message);
       }
       await credit();
@@ -120,7 +114,6 @@ export function ChangedMindSheet({
               {stars(s.mine.score)} to {stars(score)} stars
             </Note>
           ) : null}
-          <p className="text-sm text-muted">Your original sealed rating stays in the reveal record; the new one counts from now on.</p>
           {error ? (
             <p role="alert" className="font-semibold text-[var(--color-marker)]">
               {error}

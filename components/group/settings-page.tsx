@@ -4,18 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { GROUP_NAME_MAX, GROUP_NAME_MIN, TAGLINE_MAX } from "@/lib/config";
 import { uploadGroupCover } from "@/lib/covers";
-import { validateSchedule, type Schedule } from "@/lib/schedule";
+import { fromWeekStart, type Schedule } from "@/lib/schedule";
 import { publicUrl, supabase } from "@/lib/supabase/browser";
 import { Button, ButtonLink, Field, Notice, Panel } from "@/components/ui";
 import { useReadyGroup } from "./group-context";
 import { ScheduleEditor } from "./schedule-editor";
-import { SizePicker, type SizePreset } from "./size-picker";
-
-const MODES: Record<SizePreset, { pick_mode: string; vote_mode: string; reveal_rule: string }> = {
-  small: { pick_mode: "everyone", vote_mode: "ranked", reveal_rule: "all_or_deadline" },
-  medium: { pick_mode: "rotation", vote_mode: "stars", reveal_rule: "share_or_deadline" },
-  large: { pick_mode: "nominate", vote_mode: "stars", reveal_rule: "share_or_deadline" },
-};
 
 function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -38,17 +31,7 @@ export function SettingsPage() {
   const [name, setName] = useState(group.name);
   const [tagline, setTagline] = useState(group.tagline ?? "");
   const [coverPath, setCoverPath] = useState(group.cover_path);
-  const [size, setSize] = useState<SizePreset>(group.size_preset);
-  const [schedule, setSchedule] = useState<Schedule>({
-    week_start_dow: group.week_start_dow,
-    week_start_time: group.week_start_time,
-    picks_close_dow: group.picks_close_dow,
-    picks_close_time: group.picks_close_time,
-    vote_close_dow: group.vote_close_dow,
-    vote_close_time: group.vote_close_time,
-    reveal_dow: group.reveal_dow,
-    reveal_time: group.reveal_time,
-  });
+  const [schedule, setSchedule] = useState<Schedule>(() => fromWeekStart(group.week_start_dow, group.week_start_time));
   const [timezone, setTimezone] = useState(group.timezone);
   const [memberInvites, setMemberInvites] = useState(group.member_invites);
   const [expiry, setExpiry] = useState(group.code_expiry_hours);
@@ -70,7 +53,6 @@ export function SettingsPage() {
   const nameOk = name.trim().length >= GROUP_NAME_MIN && name.trim().length <= GROUP_NAME_MAX;
   const capNumber = cap.trim() ? Number(cap) : null;
   const capOk = capNumber === null || (Number.isInteger(capNumber) && capNumber >= 3 && capNumber <= 1000);
-  const scheduleError = validateSchedule(schedule);
 
   async function save() {
     setBusy(true);
@@ -81,8 +63,6 @@ export function SettingsPage() {
         name: name.trim(),
         tagline: tagline.trim() || null,
         cover_path: coverPath,
-        size_preset: size,
-        ...MODES[size],
         timezone,
         ...schedule,
         member_invites: memberInvites,
@@ -102,7 +82,7 @@ export function SettingsPage() {
     <main className="flex max-w-2xl flex-col gap-8 px-5 py-8 lg:px-10">
       <header className="flex flex-col gap-1">
         <h1 className="font-display text-5xl uppercase leading-[0.95] sm:text-6xl">Group settings</h1>
-        <p className="text-muted">Changes to the schedule and size apply from next week.</p>
+        <p className="text-muted">A change to the day applies from the next week.</p>
       </header>
 
       <Panel className="flex flex-col gap-5">
@@ -152,12 +132,7 @@ export function SettingsPage() {
       </Panel>
 
       <section className="flex flex-col gap-4">
-        <h2 className="font-display text-3xl uppercase leading-none">Size and pick mode</h2>
-        <SizePicker value={size} onChange={setSize} />
-      </section>
-
-      <section className="flex flex-col gap-4">
-        <h2 className="font-display text-3xl uppercase leading-none">Schedule</h2>
+        <h2 className="font-display text-3xl uppercase leading-none">The weekly film</h2>
         <ScheduleEditor value={schedule} onChange={setSchedule} timezone={timezone} onTimezoneChange={setTimezone} />
       </section>
 
@@ -203,13 +178,13 @@ export function SettingsPage() {
 
       <Panel className="flex flex-col gap-5">
         <h2 className="font-display text-3xl uppercase leading-none">Weeks</h2>
-        <Toggle label="Allow rewatches" hint="A film the group has watched can be picked again." checked={rewatches} onChange={setRewatches} />
+        <Toggle label="Allow rewatches" hint="A film the group has watched can be chosen again." checked={rewatches} onChange={setRewatches} />
         <Toggle label="Pause the group" hint="For holidays: no new weeks start while paused." checked={paused} onChange={setPaused} />
       </Panel>
 
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
       <div className="flex gap-3">
-        <Button variant="primary" busy={busy} disabled={!nameOk || !capOk || scheduleError !== null} onClick={save}>
+        <Button variant="primary" busy={busy} disabled={!nameOk || !capOk} onClick={save}>
           Save settings
         </Button>
         <ButtonLink href={`/g/${group.id}/members`}>Back to Members</ButtonLink>

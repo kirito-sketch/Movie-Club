@@ -4,17 +4,16 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { GROUP_NAME_MAX, GROUP_NAME_MIN, TAGLINE_MAX } from "@/lib/config";
 import { uploadGroupCover } from "@/lib/covers";
-import { DEFAULT_SCHEDULE, describeTime, validateSchedule, type Schedule } from "@/lib/schedule";
+import { DEFAULT_SCHEDULE, type Schedule } from "@/lib/schedule";
 import { supabase } from "@/lib/supabase/browser";
 import { useSession } from "@/components/session/session-provider";
 import { Button, ButtonLink, Field, Notice, Screen, Splash } from "@/components/ui";
 import { InviteCodes } from "./invite-codes";
 import { ScheduleEditor } from "./schedule-editor";
-import { SizePicker, type SizePreset } from "./size-picker";
 
-const STEPS = ["The group", "Size", "Schedule", "Invite"] as const;
+const STEPS = ["The group", "Schedule", "Invite"] as const;
 
-/** Create group in 4 steps (PRD 7.4, 9.1). */
+/** Create group in 3 steps (PRD 7.4, 9.1; size presets went with the simple flow, D80). */
 export function CreateGroup() {
   const session = useSession();
   const router = useRouter();
@@ -23,7 +22,6 @@ export function CreateGroup() {
   const [tagline, setTagline] = useState("");
   const [cover, setCover] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
-  const [size, setSize] = useState<SizePreset>("small");
   const [schedule, setSchedule] = useState<Schedule>(DEFAULT_SCHEDULE);
   // Group timezone defaults to the creator's (PRD 7.4).
   const [timezone, setTimezone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata");
@@ -56,7 +54,6 @@ export function CreateGroup() {
         p_name: name.trim(),
         p_tagline: tagline.trim() || null,
         p_cover_path: coverPath,
-        p_size_preset: size,
         p_timezone: timezone,
         p_schedule: schedule,
       });
@@ -68,7 +65,7 @@ export function CreateGroup() {
         .single();
       if (gErr) throw gErr;
       setCreated({ id: group.id, token: group.invite_token });
-      setStep(3);
+      setStep(2);
     } catch {
       setError("Could not create the group. Check your connection and try again.");
     } finally {
@@ -91,13 +88,12 @@ export function CreateGroup() {
           ))}
         </ol>
         <p className="label">
-          Step {step + 1} of 4 · {STEPS[step]}
+          Step {step + 1} of {STEPS.length} · {STEPS[step]}
         </p>
         <h1 className="font-display text-5xl uppercase leading-[0.95] sm:text-6xl">
           {step === 0 && "Name your group"}
-          {step === 1 && "How big is it?"}
-          {step === 2 && "Your weekly rhythm"}
-          {step === 3 && "Invite your friends"}
+          {step === 1 && "Your weekly film"}
+          {step === 2 && "Invite your friends"}
         </h1>
       </header>
 
@@ -152,41 +148,21 @@ export function CreateGroup() {
 
       {step === 1 && (
         <div className="flex flex-col gap-6">
-          <SizePicker value={size} onChange={setSize} />
-          <div className="flex gap-3">
-            <Button onClick={() => setStep(0)}>Back</Button>
-            <Button variant="primary" className="flex-1" onClick={() => setStep(2)}>
-              Next
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {step === 2 && (
-        <div className="flex flex-col gap-6">
           <p className="text-muted">
-            Picks close {describeTime(schedule.picks_close_dow, schedule.picks_close_time)}, the vote closes{" "}
-            {describeTime(schedule.vote_close_dow, schedule.vote_close_time)}, and ratings are revealed{" "}
-            {describeTime(schedule.reveal_dow, schedule.reveal_time)}.
+            Each week one of you chooses a film, taking turns. Everyone watches it whenever they can and rates it.
           </p>
           <ScheduleEditor value={schedule} onChange={setSchedule} timezone={timezone} onTimezoneChange={setTimezone} />
           {error ? <Notice tone="danger">{error}</Notice> : null}
           <div className="flex gap-3">
-            <Button onClick={() => setStep(1)}>Back</Button>
-            <Button
-              variant="primary"
-              className="flex-1"
-              busy={busy}
-              disabled={validateSchedule(schedule) !== null}
-              onClick={create}
-            >
+            <Button onClick={() => setStep(0)}>Back</Button>
+            <Button variant="primary" className="flex-1" busy={busy} onClick={create}>
               Create group
             </Button>
           </div>
         </div>
       )}
 
-      {step === 3 && created && (
+      {step === 2 && created && (
         <div className="flex flex-col gap-6">
           <p className="text-muted">
             Type each friend&rsquo;s name to get their personal code, then send them the link and the code.

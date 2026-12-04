@@ -34,17 +34,22 @@ export function scheduleOffset(dow: number, time: string, startDow: number, star
   return ((dow - startDow + 7) % 7) * 1440 + minutes(time) - minutes(startTime);
 }
 
-/** Deadlines must fall in order inside the week. Returns an error message or null. */
-export function validateSchedule(s: Schedule): string | null {
-  const off = (d: number, t: string) => scheduleOffset(d, t, s.week_start_dow, s.week_start_time);
-  const picks = off(s.picks_close_dow, s.picks_close_time);
-  const vote = off(s.vote_close_dow, s.vote_close_time);
-  const reveal = off(s.reveal_dow, s.reveal_time);
-  if (picks <= 0) return "Picks must close after the week starts.";
-  if (vote <= picks) return "The vote must close after picks close.";
-  if (reveal <= vote) return "The reveal must come after the vote closes.";
-  if (reveal > 7 * 1440) return "The reveal must fall inside the week.";
-  return null;
+/**
+ * Only the week start matters now (D80): a new film is chosen from then. The old deadline
+ * columns are kept in step with it, so the database's order check always holds.
+ */
+export function fromWeekStart(dow: number, time: string): Schedule {
+  const day = (n: number) => ((dow - 1 + n) % 7) + 1;
+  return {
+    week_start_dow: dow,
+    week_start_time: time,
+    picks_close_dow: day(1),
+    picks_close_time: time,
+    vote_close_dow: day(2),
+    vote_close_time: time,
+    reveal_dow: day(6),
+    reveal_time: time,
+  };
 }
 
 export function describeTime(dow: number, time: string) {

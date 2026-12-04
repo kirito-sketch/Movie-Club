@@ -67,9 +67,6 @@ export function TakeCard({
         <Face members={members} id={take.author_id} size={32} />
         <span className="font-extrabold">{who(members, take.author_id, me)}</span>
         <span className="text-sm opacity-60">{ago(take.created_at)}</span>
-        {take.is_callout_answer ? (
-          <span className="rounded-full bg-[var(--color-marker)] px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white">made their case</span>
-        ) : null}
         {take.at_seconds != null ? <TimeChip seconds={take.at_seconds} onClick={onTime ? () => onTime(take.at_seconds!) : undefined} /> : null}
         {credits ? (
           <span className="note ml-auto -rotate-2 text-xl">changed {credits === 1 ? "a mind" : `${credits} minds`}!</span>

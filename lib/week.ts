@@ -1,108 +1,45 @@
 "use client";
 
-// The weekly loop as the app reads it. Sealing is done by RLS: these queries only ever get
-// back what the person is allowed to see at this point in the week.
+// The weekly film as the app reads it (D76 to D84). One film a week, chosen by whoever's turn
+// it is; everyone watches it whenever they can and rates it. Nothing is sealed: stars show
+// straight away, and thoughts (which may have spoilers) only to people who have watched it.
+// RLS decides what comes back.
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/browser";
-import { GROUP_TITLE_COLUMNS, TITLE_COLUMNS, type GroupTitleRow, type TitleRow } from "@/lib/films";
 
-export type WeekStatus = "picks" | "voting" | "watching" | "revealed" | "skipped";
+export type WeekStatus = "choosing" | "watching" | "skipped";
 
 export type Week = {
   id: string;
   group_id: string;
   number: number;
   status: WeekStatus;
-  size_preset: "small" | "medium" | "large";
-  pick_mode: "everyone" | "rotation" | "nominate";
-  vote_mode: "ranked" | "stars";
-  reveal_rule: string;
+  scheduled_start: string;
   week_start_at: string;
-  picks_close_at: string;
-  vote_close_at: string;
-  reveal_at: string;
-  picks_extended: boolean;
-  reveal_extended: boolean;
-  shortlist_revealed_at: string | null;
-  vote_closed_at: string | null;
-  revealed_at: string | null;
-  ended_at: string | null;
-  winner_pick_id: string | null;
+  chooser_id: string | null;
+  chosen_by: string | null;
+  chosen_at: string | null;
   winner_title_id: string | null;
-  winner_method: "vote" | "only_pick" | "admin" | null;
-  tiebreak: Tiebreak | null;
-  skip_reason: "no_picks" | "nobody_rated" | "admin" | null;
+  winner_method: "turn" | "admin" | null;
+  skip_reason: "no_choice" | "admin" | "no_picks" | "nobody_rated" | null;
+  ended_at: string | null;
 };
 
-export type Tiebreak = {
-  winner: string;
-  decided_by: "points" | "t1" | "me_too" | "waited" | "draw";
-  tied: string[];
-  candidates: { pick_id: string; points: number; t1: number; me_too: number; waited: number; draw: string }[];
-};
+/** Each member's progress with one film: watched, and their stars if they have rated. */
+export type Progress = { profile_id: string; watched: boolean; score: number | null };
 
-export type Pick = {
-  id: string;
-  week_id: string;
-  profile_id: string | null;
-  title_id: string;
-  pitch: string | null;
-  source: "wishlist" | "search" | "fill";
-  shortlisted: boolean;
-  also_picked_by: string[];
-  created_at: string;
-  title: TitleRow;
-  gt: GroupTitleRow | null;
-  upvotes: { profile_id: string }[];
-};
+/** What I have said about a film: my stars and my thoughts. */
+export type Mine = { watched: boolean; score: number | null; thoughts: string | null };
 
-export type Progress = {
-  profile_id: string;
-  expected_picker: boolean;
-  can_vote: boolean;
-  counts_for_reveal: boolean;
-  picked: boolean;
-  voted: boolean;
-  watched: boolean;
-  rated: boolean;
-  skipped: boolean;
-};
+export type Thought = { profile_id: string; body: string; updated_at: string };
 
-export type Crafts = Partial<Record<CraftKey, number | null>>;
-export const CRAFTS = [
-  { key: "direction", label: "Direction" },
-  { key: "writing", label: "Writing" },
-  { key: "cinematography", label: "Cinematography" },
-  { key: "music", label: "Music and sound" },
-  { key: "editing", label: "Editing" },
-  { key: "performances", label: "Performances" },
-] as const;
-export type CraftKey = (typeof CRAFTS)[number]["key"];
+export type MindChange = { profile_id: string; from_score: number; to_score: number; created_at: string };
 
-export type MyRating = {
-  score: number | null;
-  review: { body: string | null; crafts: Crafts } | null;
-};
-
-export type Verdict = {
-  week_id: string;
-  title_id: string;
-  count: number;
-  average: number | null;
-  low: number | null;
-  high: number | null;
-  fans: string[] | null;
-  critics: string[] | null;
-  crafts: { craft: CraftKey; n: number; average: number; spread: number }[];
-  craft_split: { craft: CraftKey; spread: number } | null;
-  entries: { profile_id: string; sealed: number; score: number; late: boolean; review: string | null; crafts: Crafts }[];
-  callouts: { profile_id: string; score: number; others_average: number; dismissed: boolean }[];
-  mind_changes: { profile_id: string; from: number; to: number; at: string }[];
-};
-
-const PICK_SELECT = `id, week_id, profile_id, title_id, pitch, source, shortlisted, also_picked_by, created_at,
-  title:titles(${TITLE_COLUMNS}), upvotes:pick_upvotes(profile_id)`;
+/** Start the week if it is due (the clock runs every minute; this saves the wait). */
+export async function catchUp(groupId: string) {
+  await supabase().rpc("catch_up", { p_group: groupId });
+}
 
 /** The group's latest week, or null before week 1. */
 export async function fetchCurrentWeek(groupId: string): Promise<Week | null> {
@@ -116,62 +53,61 @@ export async function fetchCurrentWeek(groupId: string): Promise<Week | null> {
   return (data as Week) ?? null;
 }
 
-export async function fetchWeekByNumber(groupId: string, n: number): Promise<Week | null> {
-  const { data } = await supabase().from("weeks").select("*").eq("group_id", groupId).eq("number", n).maybeSingle();
-  return (data as Week) ?? null;
-}
-
 export async function fetchWeek(weekId: string): Promise<Week | null> {
   const { data } = await supabase().from("weeks").select("*").eq("id", weekId).maybeSingle();
   return (data as Week) ?? null;
 }
 
-/** Picks visible to me: my own while sealed, all of them after the shortlist reveal. */
-export async function fetchPicks(week: Week): Promise<Pick[]> {
+/** The latest week this film was chosen in, if it ever was. */
+export async function fetchWeekForTitle(groupId: string, titleId: string): Promise<Week | null> {
+  const { data } = await supabase()
+    .from("weeks")
+    .select("*")
+    .eq("group_id", groupId)
+    .eq("winner_title_id", titleId)
+    .order("number", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (data as Week) ?? null;
+}
+
+export async function fetchProgress(groupId: string, titleId: string): Promise<Progress[]> {
+  const { data } = await supabase().rpc("film_progress", { p_group: groupId, p_title: titleId });
+  return ((data ?? []) as Progress[]).map((p) => ({ ...p, score: p.score == null ? null : Number(p.score) }));
+}
+
+export async function fetchMine(groupId: string, titleId: string, me: string): Promise<Mine> {
   const db = supabase();
-  const { data } = await db.from("picks").select(PICK_SELECT).eq("week_id", week.id).order("created_at");
-  const picks = (data ?? []) as unknown as Omit<Pick, "gt">[];
-  const ids = picks.map((p) => p.title_id);
-  const { data: gts } = ids.length
-    ? await db.from("group_titles").select(GROUP_TITLE_COLUMNS).eq("group_id", week.group_id).in("title_id", ids)
-    : { data: [] };
-  const byTitle = new Map(((gts ?? []) as GroupTitleRow[]).map((g) => [g.title_id, g]));
-  return picks.map((p) => ({ ...p, gt: byTitle.get(p.title_id) ?? null }));
-}
-
-export async function fetchProgress(weekId: string): Promise<Progress[]> {
-  const { data } = await supabase().rpc("week_progress", { p_week: weekId });
-  return (data ?? []) as Progress[];
-}
-
-export async function fetchMyVotes(weekId: string, me: string) {
-  const { data } = await supabase().from("votes").select("pick_id, rank, stars").eq("week_id", weekId).eq("profile_id", me);
-  return (data ?? []) as { pick_id: string; rank: number | null; stars: number | null }[];
-}
-
-export async function fetchVotes(weekId: string) {
-  const { data } = await supabase().from("votes").select("profile_id, pick_id, rank, stars").eq("week_id", weekId);
-  return (data ?? []) as { profile_id: string; pick_id: string; rank: number | null; stars: number | null }[];
-}
-
-export async function fetchMyRating(weekId: string, titleId: string, me: string): Promise<MyRating> {
-  const db = supabase();
-  const [{ data: r }, { data: rv }] = await Promise.all([
+  const [{ data: w }, { data: r }, { data: t }] = await Promise.all([
+    db.from("watch_log").select("title_id").eq("profile_id", me).eq("title_id", titleId).maybeSingle(),
     db.from("ratings").select("score").eq("profile_id", me).eq("title_id", titleId).maybeSingle(),
-    db.from("reviews").select("*").eq("week_id", weekId).eq("profile_id", me).maybeSingle(),
+    db.from("thoughts").select("body").eq("group_id", groupId).eq("title_id", titleId).eq("profile_id", me).maybeSingle(),
   ]);
-  const row = rv as Record<string, unknown> | null;
-  return {
-    score: r ? Number(r.score) : null,
-    review: row
-      ? {
-          body: (row.body as string | null) ?? null,
-          crafts: Object.fromEntries(
-            ["direction", "writing", "cinematography", "music", "editing", "performances"].map((k) => [k, row[`craft_${k}`] as number | null]),
-          ) as Crafts,
-        }
-      : null,
-  };
+  return { watched: !!w, score: r ? Number(r.score) : null, thoughts: (t?.body as string | undefined) ?? null };
+}
+
+/** Everyone's thoughts on a film in this group. Only comes back once you have watched it. */
+export async function fetchThoughts(groupId: string, titleId: string): Promise<Thought[]> {
+  const { data } = await supabase()
+    .from("thoughts")
+    .select("profile_id, body, updated_at")
+    .eq("group_id", groupId)
+    .eq("title_id", titleId)
+    .order("updated_at", { ascending: false });
+  return (data ?? []) as Thought[];
+}
+
+export async function fetchMindChanges(groupId: string, titleId: string): Promise<MindChange[]> {
+  const db = supabase();
+  const { data: weeks } = await db.from("weeks").select("id").eq("group_id", groupId).eq("winner_title_id", titleId);
+  const ids = ((weeks ?? []) as { id: string }[]).map((w) => w.id);
+  if (!ids.length) return [];
+  const { data } = await db
+    .from("mind_changes")
+    .select("profile_id, from_score, to_score, created_at")
+    .in("week_id", ids)
+    .order("created_at");
+  return ((data ?? []) as MindChange[]).map((m) => ({ ...m, from_score: Number(m.from_score), to_score: Number(m.to_score) }));
 }
 
 export async function hasWatched(titleId: string, me: string): Promise<boolean> {
@@ -179,21 +115,15 @@ export async function hasWatched(titleId: string, me: string): Promise<boolean> 
   return !!data;
 }
 
-/** The verdict, or null while it is sealed for me. */
-export async function fetchVerdict(weekId: string): Promise<Verdict | null> {
-  const { data, error } = await supabase().rpc("week_verdict", { p_week: weekId });
-  if (error) return null;
-  return data as Verdict;
+/** Films this group has chosen: the "watched by the group" badge. */
+export async function fetchGroupWatched(groupId: string): Promise<Set<string>> {
+  const { data } = await supabase().from("weeks").select("winner_title_id").eq("group_id", groupId).eq("status", "watching");
+  return new Set(((data ?? []) as { winner_title_id: string | null }[]).map((w) => w.winner_title_id).filter(Boolean) as string[]);
 }
 
-/** Titles this group has had as a winner: the "already watched by the group" badge. */
-export async function fetchGroupWatched(groupId: string): Promise<Set<string>> {
-  const { data } = await supabase()
-    .from("weeks")
-    .select("winner_title_id")
-    .eq("group_id", groupId)
-    .in("status", ["watching", "revealed"]);
-  return new Set(((data ?? []) as { winner_title_id: string | null }[]).map((w) => w.winner_title_id).filter(Boolean) as string[]);
+/** Save my stars, and my thoughts if given ("" clears them). Rating marks it watched. */
+export async function rateFilm(groupId: string, titleId: string, score: number, thoughts: string | null) {
+  return supabase().rpc("rate_film", { p_group: groupId, p_title: titleId, p_score: score, p_thoughts: thoughts });
 }
 
 export type Member = { id: string; display_name: string; avatar_path: string | null; avatar_preset: string | null };
@@ -221,26 +151,22 @@ export function useMembers(groupId: string) {
 /** Plain-language errors for the weekly RPCs. */
 export function weekError(message: string | undefined): string {
   switch (message) {
-    case "picks_closed":
-      return "Picks have closed for this week.";
-    case "voting_closed":
-      return "The vote has closed.";
     case "not_your_turn":
-      return "It is not your turn to pick this week.";
-    case "next_week":
-      return "You joined partway through the week. You take part from the next phase.";
+      return "It is not your turn to choose this week.";
+    case "already_chosen":
+      return "This week's film has already been chosen.";
     case "already_watched":
       return "The group has already watched this one.";
-    case "already_nominated":
-      return "Someone nominated this already. Upvote theirs instead.";
-    case "rank_every_pick":
-      return "Put every film in order first.";
-    case "three_stars":
-      return "Use all 3 stars.";
-    case "pitch_too_long":
-      return "Keep the pitch to 140 characters.";
-    case "review_too_long":
-      return "Keep the review to 5,000 characters.";
+    case "nobody_else":
+      return "There is nobody else to pass the turn to.";
+    case "why_too_long":
+      return "Keep it to 280 characters.";
+    case "thoughts_too_long":
+      return "Keep your thoughts to 5,000 characters.";
+    case "bad_score":
+      return "Pick a star rating first.";
+    case "too_late":
+      return "It is too late to undo that.";
     default:
       return "Something went wrong. Check your connection and try again.";
   }
@@ -263,4 +189,10 @@ export function useLoader<T>(run: () => Promise<T>) {
 export function stars(n: number | null | undefined): string {
   if (n == null) return "";
   return Number(n).toFixed(1).replace(/\.0$/, "");
+}
+
+/** The average of the given scores, to one decimal place. */
+export function average(scores: (number | null)[]): number | null {
+  const s = scores.filter((x): x is number => x != null);
+  return s.length ? Math.round((s.reduce((a, b) => a + b, 0) / s.length) * 10) / 10 : null;
 }
