@@ -12,8 +12,9 @@ Bold, flat-coloured pages with print grain and big rounded corners, lying on a d
 |---|---|---|
 | Titles | **Permanent Marker**, uppercase | Page titles, film titles, group names, section heads, nav |
 | Notes | **Caveat** (600) | Pitches, "Recommended by", margin notes, empty states, counts |
-| Labels and main buttons | **Archivo Black**, small uppercase with tracking | Labels, primary buttons ("NEW EVERY WEEK" style) |
-| Reading and UI | **Newsreader** | Body text, forms, lists, secondary buttons |
+| Labels | **Archivo Black**, small uppercase with tracking | Field labels, small tags ("NEW EVERY WEEK" style) |
+| Interface | **Bricolage Grotesque** | Buttons, names, lists, forms, meta lines, all interface text |
+| Long reading | **Newsreader** | Film overviews, reviews, takes, the welcome line |
 | One house cover style | Grenze Gotisch | "Blackletter" title style on covers only |
 
 ## Colour (revised)
@@ -23,6 +24,10 @@ Bold, flat-coloured pages with print grain and big rounded corners, lying on a d
 - The film book's left page takes the film's spine colour as a light, bold tint (`pageTint`, lightness 72%) so ink text passes AA.
 - Ink `#1b1514` on pages; marker red `#e0262b` for notes (ink on teal, where red fails contrast); chalk `#fbf6ea` on the table and dark pages.
 - Colour tokens switch inside `.paper`, so a component reads correctly on the table or on a page.
+
+## Buttons
+
+One sticker style (`.btn` in `app/globals.css`): solid fill, 2.5 px ink border, 14 px corners, a hard 4 px offset shadow that the button presses into. Ink with a red shadow for the main action, paper for other actions, marker red for destructive ones, ink with a tick for a pressed toggle (Me too). Quiet actions are bold underlined links (`.link`).
 
 ## Hand-drawn pieces
 

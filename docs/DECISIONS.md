@@ -78,3 +78,4 @@ Ambiguities in `docs/PRD.md` and how they are resolved. Each entry: the question
 
 - **D50 New visual identity (4 Dec 2026).** Replaces D31's fonts and the dark, minimal look after the owner's new references. Permanent Marker, Caveat, Archivo Black and Newsreader (all Google Fonts, free); flat colour pages on a dark table; one page colour per section. See the top of `docs/DESIGN.md`.
 - **D51 Book page colour.** The left page of a film book is the spine colour turned into a light tint (HSL lightness 72%, saturation 38 to 75%), so dark text always passes AA, rather than the raw spine colour, which is often too dark.
+- **D52 Interface font and buttons (4 Dec 2026).** After owner feedback, Bricolage Grotesque replaces Newsreader for all interface text and every button uses one sticker style. Newsreader stays for long reading.
