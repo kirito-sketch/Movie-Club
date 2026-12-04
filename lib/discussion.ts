@@ -5,7 +5,7 @@
 
 import { useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase/browser";
-import type { Week } from "@/lib/week";
+import { outOfStep, type Week } from "@/lib/week";
 
 export type Attachment =
   | { id: string; kind: "person"; payload: { name: string; character?: string; job?: string; profilePath?: string | null } }
@@ -190,6 +190,6 @@ export function discussionError(message: string | undefined): string {
     case "empty":
       return "Write something first.";
     default:
-      return "Something went wrong. Check your connection and try again.";
+      return outOfStep(message) ?? "Something went wrong. Check your connection and try again.";
   }
 }

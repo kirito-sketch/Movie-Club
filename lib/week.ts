@@ -148,6 +148,19 @@ export function useMembers(groupId: string) {
   return { members, list };
 }
 
+/**
+ * When the app is newer or older than the database, calls hit functions that do not exist.
+ * Say so plainly instead of blaming the connection.
+ */
+export function outOfStep(message: string | undefined): string | null {
+  if (!message) return null;
+  if (/could not find the function|schema cache|does not exist/i.test(message)) {
+    console.error("Database out of step with the app:", message);
+    return "The app and the database are on different versions. An admin needs to run the latest database update (see docs/DEPLOY.md).";
+  }
+  return null;
+}
+
 /** Plain-language errors for the weekly RPCs. */
 export function weekError(message: string | undefined): string {
   switch (message) {
@@ -168,7 +181,7 @@ export function weekError(message: string | undefined): string {
     case "too_late":
       return "It is too late to undo that.";
     default:
-      return "Something went wrong. Check your connection and try again.";
+      return outOfStep(message) ?? "Something went wrong. Check your connection and try again.";
   }
 }
 
