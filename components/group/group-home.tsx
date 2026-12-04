@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/browser";
@@ -33,17 +34,20 @@ function TurnLinks({
   mine,
   admin,
   chooserName,
+  canPass,
   onChanged,
 }: {
   week: Week;
   mine: boolean;
   admin: boolean;
   chooserName: string;
+  /** Nobody to pass to in a group of one. */
+  canPass: boolean;
   onChanged: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (!mine && !admin) return null;
+  if (!admin && !(mine && canPass)) return null;
 
   async function act(fn: string, question: string) {
     if (!window.confirm(question)) return;
@@ -58,14 +62,16 @@ function TurnLinks({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <button
-          type="button"
-          className="link text-muted"
-          disabled={busy}
-          onClick={() => act("pass_turn", mine ? "Pass your turn to the next person?" : `Pass ${chooserName}'s turn to the next person?`)}
-        >
-          {mine ? "Pass to the next person" : `Pass ${chooserName}'s turn on`}
-        </button>
+        {canPass ? (
+          <button
+            type="button"
+            className="link text-muted"
+            disabled={busy}
+            onClick={() => act("pass_turn", mine ? "Pass your turn to the next person?" : `Pass ${chooserName}'s turn to the next person?`)}
+          >
+            {mine ? "Pass to the next person" : `Pass ${chooserName}'s turn on`}
+          </button>
+        ) : null}
         {admin ? (
           <button
             type="button"
@@ -172,6 +178,15 @@ export function GroupHome() {
         <div className="flex min-w-0 flex-col gap-10">
           {welcome ? <InstallPrompt firstTime /> : <InstallPrompt />}
 
+          {list.length === 1 && (admin || group.member_invites) ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border-[2.5px] border-[#1b1514] bg-raised p-4 text-[#1b1514]">
+              <p className="font-bold">It&rsquo;s just you so far.</p>
+              <Link href={`/g/${group.id}/members`} className="btn btn-sm btn-primary">
+                Invite friends
+              </Link>
+            </div>
+          ) : null}
+
           {week?.status === "watching" && week.winner_title_id ? (
             <>
               <WatchingHero
@@ -190,7 +205,14 @@ export function GroupHome() {
           ) : week?.status === "choosing" ? (
             <>
               {board}
-              <TurnLinks week={week} mine={mine} admin={admin} chooserName={chooserName} onChanged={reloadWeek} />
+              <TurnLinks
+                week={week}
+                mine={mine}
+                admin={admin}
+                chooserName={chooserName}
+                canPass={list.length > 1}
+                onChanged={reloadWeek}
+              />
             </>
           ) : (
             <>

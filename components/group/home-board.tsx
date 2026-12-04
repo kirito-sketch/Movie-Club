@@ -89,7 +89,7 @@ export function HomeBoard({
           </h2>
           {mode === "choose" ? (
             <Note tilt={-2} className="flex items-center gap-1 text-2xl">
-              <Arrow dir="down" className="w-7" /> pick this week&rsquo;s film
+              <Arrow dir="down" className="w-7" /> choose this week&rsquo;s film
             </Note>
           ) : choosing ? (
             <p className="text-muted">{chooserName} chooses from these. Add yours to give them ideas.</p>
