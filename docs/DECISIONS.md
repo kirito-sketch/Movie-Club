@@ -105,3 +105,17 @@ Ambiguities in `docs/PRD.md` and how they are resolved. Each entry: the question
 - **D73 Link previews.** YouTube and Vimeo play inline after a tap (youtube-nocookie). Instagram shows a card that opens Instagram: embedding needs a Meta developer app token, which needs its own account, so it is left off for now. Other pages show title, site and image, fetched by our server with a guard against private network addresses.
 - **D74 Reply images** go to a private storage bucket, one folder per group, readable by that group's members through signed links.
 - **D75 Limits.** 10 takes an hour and 30 replies in 10 minutes per person per group, up to 4 attachments a post.
+
+## The simple flow (owner request, replaces D50 to D63 where they disagree)
+
+The owner found picks, Me too, voting and the reveal confusing. The flow is now: recommend, someone chooses, everyone watches when they can, everyone rates. Existing data carries over (`20261206000700_simple_flow.sql`).
+
+- **D76 Four steps.** Recommend, Choose, Watch, Rate. Home circles the step the week is on. The Wishlist is now Recommendations (the URL stays `/wishlist`).
+- **D77 Recommend with stars.** Recommending asks "I've seen it" or "I want to see it". Seen: your stars (required), a spoiler-free "Why watch it" (up to 280 characters) and spoiler-OK "My thoughts". Want to see: a reason (optional). A film someone else already recommended shows "Already recommended by X" with a way to add your own stars. Me too is gone.
+- **D78 Taking turns.** Each week one member chooses. The turn goes to whoever has waited longest (never chose, then longest ago), then who joined first. The chooser can pass to the next person. Admins can choose for them or skip the week. Choosing is final: there is no changing the film once chosen. The first week starts as soon as the group has one; later weeks start on the group's week-start day. A week nobody chose by then is skipped.
+- **D79 Rate any time, nothing sealed.** Stars show to everyone straight away, even before you've watched (they are not spoilers). Thoughts and the Discussion open once you mark the film watched; no rating is needed. Changing your stars on a chosen film is logged as Changed my mind. Craft ratings are gone.
+- **D80 Settings.** Only the week-start day and time remain. Group size presets, pick modes, vote modes and the picks/vote/reveal deadlines are gone (their columns stay, filled from the week start).
+- **D81 Watch whenever.** No deadline. Earlier films you haven't watched stay on Home under "Still to watch".
+- **D82 Removed.** Picks, the shortlist, voting, tiebreaks, lost votes, the reveal page, call-outs, "made their case", and the per-week History page. History lists each week's film, who chose it, who recommended it and the average; a film links to its book.
+- **D83 Old weeks.** Revealed weeks became watching weeks; weeks in picks or voting became choosing weeks; reviews moved to thoughts.
+- **D84 The book.** Opening a film plays every time: the cover swings back on its spine (its inside face shows, nothing mirrored) onto the first page. A tap skips it; reduced motion fades instead. Pages turn on the spine: on desktop the right page lifts off the gutter when you change tab, on phones the page turns on its left edge (swipe or tap). Coming back to a tab from a thread skips the opening.

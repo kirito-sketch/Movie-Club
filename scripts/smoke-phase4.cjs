@@ -98,21 +98,12 @@ async function main() {
   await kiran.getByText('changed a mind!').first().waitFor();
   if (sql(`select count(*) from persuasion_credits where credited_profile_id = '11111111-0000-4000-8000-000000000002'`) !== '1') throw new Error('no persuasion point');
 
-  // Sam gets a call-out on Parasite and makes his case on the Discussion tab.
-  sql(`insert into callouts (group_id, week_id, profile_id, score, others_average) values ('${G}', '55555555-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000004', 3, 4.83) on conflict (week_id, profile_id) do update set answered_take_id = null, dismissed_at = null`);
+  // The gate: Sam has not watched The Dark Knight; Maya has watched it (no rating needed).
   const sam = await person('SEEDSAM2');
-  await book(sam, PARASITE, 'discussion');
-  await sam.getByText('Make your case!').waitFor({ timeout: 20000 });
-  await sam.screenshot({ path: `${D}/07-callout.png` });
-  await sam.getByPlaceholder('Why you are right, in 200 characters').fill('Brilliant, but I saw every turn coming.');
-  await sam.getByRole('button', { name: 'Post my case' }).click();
-  await sam.locator('article', { hasText: 'saw every turn' }).getByText('made their case').waitFor();
-
-  // The gate: Sam has not watched The Dark Knight; Maya has watched but not rated.
   await book(sam, KNIGHT, 'discussion');
   await sam.getByText('Mark watched to join in').waitFor({ timeout: 20000 });
   await book(maya, KNIGHT, 'discussion');
-  await maya.getByText('Rate it to join in').waitFor({ timeout: 20000 });
+  await maya.locator('article').first().waitFor({ timeout: 20000 });
   if (sql(`select count(*) from takes where week_id = '55555555-0000-4000-8000-000000000003'`) !== '1') throw new Error('seed take missing');
   await maya.screenshot({ path: `${D}/08-mobile-gate.png` });
 

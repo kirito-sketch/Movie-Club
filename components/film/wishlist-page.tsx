@@ -229,11 +229,10 @@ export function WishlistPage() {
     <main className="flex w-full flex-col gap-7 px-6 py-8 sm:px-10 lg:py-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="relative">
-          <h1 className="font-display text-[clamp(2.6rem,9vw,6rem)] uppercase leading-[0.86]">Recommendations</h1>
+          <h1 className="font-display text-[clamp(2.4rem,8vw,5.2rem)] uppercase leading-[0.86]">Recommendations</h1>
           {items ? (
-            <Note tilt={-3} className="mt-1 flex items-center gap-1 text-2xl sm:absolute sm:-right-4 sm:top-2 sm:mt-0 sm:translate-x-full sm:whitespace-nowrap">
-              <span className="sm:hidden"><Arrow dir="up" className="w-8" /></span>
-              <span className="hidden sm:inline"><Arrow dir="left" className="w-10" /></span>
+            <Note tilt={-3} className="mt-1 flex items-center gap-1 text-2xl">
+              <Arrow dir="up" className="w-8" />
               {items.length} {items.length === 1 ? "film" : "films"} to choose from
             </Note>
           ) : null}

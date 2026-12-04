@@ -14,7 +14,7 @@ import { GroupProvider, useGroup } from "./group-context";
 // Each part of the group has its own page colour (DESIGN.md).
 const TABS = [
   { href: "", label: "Home", paper: "var(--color-lime)", icon: "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" },
-  { href: "/wishlist", label: "Recommend", long: "Recommendations", paper: "var(--color-sun)", icon: "M6 3h12v18l-6-4-6 4z" },
+  { href: "/wishlist", label: "Recommend", paper: "var(--color-sun)", icon: "M6 3h12v18l-6-4-6 4z" },
   { href: "/history", label: "History", paper: "var(--color-teal)", icon: "M4 4h3v16H4zM9 4h3v16H9zM14.5 4.5l2.9-.8 4.1 15.5-2.9.8z" },
   { href: "/members", label: "Members", paper: "var(--color-blush)", icon: "M9 11a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0M17 11a3 3 0 100-6M22 20a6 6 0 00-5-5.9" },
 ];
@@ -154,7 +154,7 @@ function Shell({ groupId, children }: { groupId: string; children: ReactNode }) 
                 }`}
                 style={active ? { color: t.paper } : undefined}
               >
-                {active ? <Circled>{t.long ?? t.label}</Circled> : <span className="px-2">{t.long ?? t.label}</span>}
+                {active ? <Circled>{t.label}</Circled> : <span className="px-2">{t.label}</span>}
               </Link>
             );
           })}

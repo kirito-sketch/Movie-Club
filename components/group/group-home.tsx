@@ -87,8 +87,8 @@ export function GroupHome() {
         <Sparkle className="absolute right-28 top-28 size-4 opacity-50" />
       </section>
 
-      <div className="grid gap-10 border-t-2 border-text/80 px-6 py-8 sm:px-10 lg:grid-cols-[1.1fr_1fr]">
-        <div className="flex flex-col gap-8">
+      <div className="grid gap-10 border-t-2 border-text/80 px-6 py-8 sm:px-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-8">
           {welcome ? <InstallPrompt firstTime /> : <InstallPrompt />}
 
           {week === undefined || !me ? null : week ? (

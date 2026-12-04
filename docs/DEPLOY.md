@@ -34,6 +34,11 @@ Nothing here costs money on the free plans.
    every minute. The demo data in `seed.sql` is for local testing only and is not included.
    After adding a migration later, push it with `db push`, or paste just that new file.
 
+   **Upgrading a project that already ran the old setup (the simple flow):** do not paste
+   `setup-hosted.sql` again. In **SQL Editor > New query**, paste only
+   `supabase/migrations/20261206000700_simple_flow.sql` and press **Run**. It keeps your groups,
+   films and ratings, moves reviews to thoughts, and turns open weeks into "someone's turn to choose".
+
 ## 2. The website (Vercel)
 
 1. Sign in at vercel.com with GitHub and choose **Add New > Project**, then import

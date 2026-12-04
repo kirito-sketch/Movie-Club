@@ -20,7 +20,7 @@ async function addFlow() {
   await p.getByRole('button', { name: 'Continue', exact: true }).click();
   await p.waitForURL((u) => !u.pathname.startsWith('/device'), { timeout: 20000 });
   await p.goto(`${BASE}/g/${G}/wishlist`);
-  await p.getByRole('button', { name: 'Add the first film', exact: true }).or(p.getByRole('button', { name: 'Add a film', exact: true })).first().click();
+  await p.getByRole('button', { name: 'Recommend a film', exact: true }).first().click();
   await p.getByRole('combobox', { name: 'Search for a film' }).fill('nol');
   await p.getByRole('listbox', { name: 'Films' }).getByRole('option').first().waitFor({ timeout: 15000 });
   await p.waitForTimeout(800);
@@ -29,29 +29,30 @@ async function addFlow() {
   await p.getByText('Where to watch').waitFor({ timeout: 15000 });
   await p.waitForTimeout(1200);
   await p.screenshot({ path: `${D}/a2-preview.png` });
-  await p.getByPlaceholder('Why the group should watch it').fill('Cooper crying at the videos. Bring tissues.');
-  await p.getByRole('button', { name: 'Add to Wishlist', exact: true }).click();
-  await p.getByText('Added to the Wishlist').waitFor({ timeout: 15000 });
+  await p.getByRole('radio', { name: 'I want to see it', exact: true }).click();
+  await p.getByPlaceholder('Everyone keeps telling me to.').fill('Cooper crying at the videos. Bring tissues.');
+  await p.getByRole('button', { name: 'Recommend it', exact: true }).click();
+  await p.getByText('Recommended!').waitFor({ timeout: 15000 });
   await p.waitForTimeout(700);
   await p.screenshot({ path: `${D}/a3-added.png` });
   // add two more
   for (const q of ['inception']) {
-    await p.getByRole('button', { name: 'Add a film', exact: true }).click();
+    await p.getByRole('button', { name: 'Recommend a film', exact: true }).first().click();
     await p.getByRole('combobox', { name: 'Search for a film' }).fill(q);
     await p.getByRole('listbox', { name: 'Films' }).getByRole('option').first().waitFor({ timeout: 15000 });
     await p.keyboard.press('Enter');
-    await p.getByRole('button', { name: 'Add to Wishlist', exact: true }).waitFor();
+    await p.getByRole('radio', { name: 'I want to see it', exact: true }).click();
     await p.waitForTimeout(600);
-    await p.getByRole('button', { name: 'Add to Wishlist', exact: true }).click();
-    await p.getByText('Added to the Wishlist').waitFor({ timeout: 15000 });
+    await p.getByRole('button', { name: 'Recommend it', exact: true }).click();
+    await p.getByText('Recommended!').waitFor({ timeout: 15000 });
     await p.waitForTimeout(500);
   }
   // duplicate
-  await p.getByRole('button', { name: 'Add a film', exact: true }).click();
+  await p.getByRole('button', { name: 'Recommend a film', exact: true }).first().click();
   await p.getByRole('combobox', { name: 'Search for a film' }).fill('interstellar');
   await p.getByRole('listbox', { name: 'Films' }).getByRole('option').first().waitFor({ timeout: 15000 });
   await p.keyboard.press('Enter');
-  await p.getByText('Already on the Wishlist').waitFor({ timeout: 15000 });
+  await p.getByText(/Already recommended by/).waitFor({ timeout: 15000 });
   await p.screenshot({ path: `${D}/a4-dup.png` });
   await p.getByRole('button', { name: 'Close', exact: true }).first().click();
   await p.waitForTimeout(600);

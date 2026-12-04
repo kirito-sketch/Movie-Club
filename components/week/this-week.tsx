@@ -250,8 +250,8 @@ export function ThisWeek({
           <BookCover title={film.title} groupTitle={film.gt} size="w342" className="-rotate-2 shadow-[8px_10px_0_rgb(0_0_0/0.25)]" eager />
           <Sparkle className="absolute -left-4 bottom-6 size-6" />
         </Link>
-        <div className="flex flex-col items-start gap-3">
-          <h2 className="font-display text-[clamp(2.2rem,6vw,3.6rem)] uppercase leading-[0.9]">{film.title.title}</h2>
+        <div className="flex min-w-0 flex-col items-start gap-3">
+          <h2 className="font-display text-[clamp(2.2rem,6vw,3.6rem)] uppercase leading-[0.9] [overflow-wrap:anywhere]">{film.title.title}</h2>
           <p className="text-lg">
             Chosen by <b>{name(week.chosen_by)}</b>
             {week.winner_method === "admin" ? ` for ${name(week.chooser_id)}` : ""}

@@ -28,8 +28,6 @@ const BASE = 'http://localhost:3000';
   await owner.getByLabel('Group name').fill('Test Night');
   await owner.getByLabel('Tagline (optional)').fill('Testing the flow');
   await owner.getByRole('button', { name: 'Next', exact: true }).click();
-  await shot(owner, '02-size');
-  await owner.getByRole('button', { name: 'Next', exact: true }).click();
   await shot(owner, '03-schedule');
   await owner.getByRole('button', { name: 'Create group', exact: true }).click();
   await owner.getByLabel('Who is it for?').waitFor({ timeout: 20000 });
