@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CODE_LENGTH, MEMBER_CODE_LENGTH } from "@/lib/config";
 import { codeProgress, readCode, readInviteLink, readInviteMessageCode } from "@/lib/codes";
 import { authHeaders, supabase } from "@/lib/supabase/browser";
@@ -37,9 +37,11 @@ export function DevicePage() {
   const [invite, setInvite] = useState<Invite | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // Set once a code worked, so the "already set up" redirect below doesn't win the race.
+  const linked = useRef(false);
 
   useEffect(() => {
-    if (session.status === "ready") router.replace("/");
+    if (session.status === "ready" && !linked.current) router.replace("/");
   }, [session.status, router]);
 
   if (session.status === "loading" || session.status === "ready") return <Splash />;
@@ -76,6 +78,7 @@ export function DevicePage() {
       });
       const result = (await res.json()) as { status: string; retryAfter?: number; group_id?: string };
       if (result.status === "ok") {
+        linked.current = true;
         await session.refresh();
         router.replace(result.group_id ? `/g/${result.group_id}` : "/");
         return;
