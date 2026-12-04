@@ -1,4 +1,4 @@
--- Phase 4: Discussion. The gate (watched, and own rating or revealed), takes and the slider,
+-- Phase 4: Discussion. The gate (watched it; no rating needed since D79), takes and the slider,
 -- split score, replies two levels deep, mentions, reactions, attachments, deleting, the
 -- call-out answer, the changed-my-mind credit, and Making Of links (PRD 8.9 to 8.14).
 begin;
@@ -16,12 +16,11 @@ insert into public.titles (id, tmdb_id, title, year, runtime) values
 insert into public.group_titles (group_id, title_id) values
   ('aa000000-0000-0000-0000-0000000000aa', '7d000000-0000-0000-0000-000000000001');
 
-insert into public.weeks (id, group_id, number, status, size_preset, pick_mode, vote_mode, reveal_rule,
-  scheduled_start, week_start_at, picks_close_at, vote_close_at, reveal_at, winner_title_id, winner_method)
+insert into public.weeks (id, group_id, number, status, scheduled_start, week_start_at, chooser_id, chosen_by,
+  chosen_at, winner_title_id, winner_method)
 values ('5d000000-0000-0000-0000-000000000001', 'aa000000-0000-0000-0000-0000000000aa', 1, 'watching',
-  'small', 'everyone', 'ranked', 'all_or_deadline', now() - interval '3 days', now() - interval '3 days',
-  now() - interval '2 days', now() - interval '1 day', now() + interval '4 days',
-  '7d000000-0000-0000-0000-000000000001', 'vote');
+  now() - interval '3 days', now() - interval '3 days', 'a1000000-0000-0000-0000-00000000000a',
+  'a1000000-0000-0000-0000-00000000000a', now() - interval '2 days', '7d000000-0000-0000-0000-000000000001', 'turn');
 
 -- Alice watched and rated; Bob watched only; Erin has not watched.
 insert into public.watch_log (profile_id, title_id) values
@@ -38,9 +37,9 @@ create function tests.as_(p text) returns void language sql as $$
 $$;
 grant execute on all functions in schema tests to authenticated;
 
--- The gate before the reveal ----------------------------------------------------------------------
+-- The gate ----------------------------------------------------------------------------------------
 select tests.as_('alice');
-select ok(private.can_discuss('5d000000-0000-0000-0000-000000000001'), 'watched and rated: in, before the reveal');
+select ok(private.can_discuss('5d000000-0000-0000-0000-000000000001'), 'watched and rated: in');
 select lives_ok($$ select set_config('t.take1', public.post_take('5d000000-0000-0000-0000-000000000001',
   'Heat is a love story about two men who only meet once.', 5400)::text, true) $$, 'post a take with a timestamp');
 select throws_ok($$ select public.post_take('5d000000-0000-0000-0000-000000000001', repeat('x', 201)) $$,
@@ -55,18 +54,14 @@ select lives_ok($$ select public.edit_take(current_setting('t.take2')::uuid, 'Th
   'edit a take nobody has answered yet');
 
 select tests.as_('bob');
-select ok(not private.can_discuss('5d000000-0000-0000-0000-000000000001'), 'watched, not rated, not revealed: out');
-select is((select count(*)::int from public.takes), 0, 'and sees no takes');
-select throws_ok($$ select public.post_take('5d000000-0000-0000-0000-000000000001', 'Hi') $$, 'not_yet', 'and cannot post');
+select ok(private.can_discuss('5d000000-0000-0000-0000-000000000001'), 'watched, not rated: in, nothing is sealed');
+select is((select count(*)::int from public.takes), 2, 'and sees the takes');
 select tests.as_('erin');
+select throws_ok($$ select public.post_take('5d000000-0000-0000-0000-000000000001', 'Hi') $$, 'not_yet', 'not watched: cannot post');
 select is((select count(*)::int from public.takes), 0, 'not watched: sees no takes');
 
--- After the reveal --------------------------------------------------------------------------------
-select tests.logout();
-update public.weeks set status = 'revealed', revealed_at = now() where id = '5d000000-0000-0000-0000-000000000001';
-
 select tests.as_('bob');
-select ok(private.can_discuss('5d000000-0000-0000-0000-000000000001'), 'revealed and watched: in without a rating');
+select ok(private.can_discuss('5d000000-0000-0000-0000-000000000001'), 'Bob is still in without a rating');
 select is((select count(*)::int from public.takes), 2, 'Bob sees both takes now');
 select lives_ok($$ select public.respond_take(current_setting('t.take1')::uuid, -2, 'It is a heist film.') $$, 'strongly disagree with a reason');
 select throws_ok($$ select public.respond_take(current_setting('t.take1')::uuid, 1, repeat('r', 141)) $$,
@@ -77,7 +72,7 @@ select is((select reason from public.take_responses where take_id = current_sett
 select throws_ok($$ select public.respond_take(current_setting('t.take1')::uuid, 3) $$, 'bad_step', 'five steps only');
 
 select tests.as_('erin');
-select is((select count(*)::int from public.takes), 0, 'revealed but not watched: still out');
+select is((select count(*)::int from public.takes), 0, 'not watched: still out');
 select throws_ok($$ select public.respond_take(current_setting('t.take1')::uuid, 1) $$, 'not_yet', 'and cannot answer');
 select tests.as_('carol');
 select is((select count(*)::int from public.takes), 0, 'another group sees nothing');
