@@ -8,6 +8,7 @@ import { describeTime } from "@/lib/schedule";
 import { Avatar } from "@/components/avatar/avatar";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { ButtonLink } from "@/components/ui";
+import { Activity } from "./activity";
 import { useReadyGroup } from "./group-context";
 
 const PHASES = ["Picks", "Vote", "Watch", "Rate", "Reveal"];
@@ -77,6 +78,8 @@ export function GroupHome() {
             </ButtonLink>
           </div>
         </section>
+
+        <Activity groupId={group.id} />
 
         <section className="flex flex-col gap-3">
           <h2 className="label">Members · {members.length}</h2>

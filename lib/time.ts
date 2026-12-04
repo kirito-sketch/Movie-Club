@@ -56,6 +56,6 @@ export function nextWeekStart(now: Date, startDow: number, startTime: string, ti
   throw new Error("unreachable");
 }
 
-export function formatLocal(date: Date, opts: Intl.DateTimeFormatOptions = { weekday: "long", hour: "2-digit", minute: "2-digit" }) {
+export function formatLocal(date: Date, opts: Intl.DateTimeFormatOptions = { weekday: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) {
   return date.toLocaleString(undefined, opts);
 }

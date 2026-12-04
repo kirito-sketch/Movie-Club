@@ -47,8 +47,6 @@ const BASE = 'http://localhost:3000';
 
   // find invite token via page links
   const hrefs = await owner.locator('a[href*="/g/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-  const text = await owner.locator('body').innerText();
-  const m = text.match(/\/j\/([A-Za-z0-9_-]+)/);
 
 
   // 2. Friend joins

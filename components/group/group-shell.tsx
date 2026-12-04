@@ -112,7 +112,10 @@ function Shell({ groupId, children }: { groupId: string; children: ReactNode }) 
   if (state.status === "no_access" || session.status !== "ready") return <NoAccess />;
 
   const base = `/g/${groupId}`;
-  const isActive = (href: string) => (href === "" ? pathname === base : pathname.startsWith(base + href));
+  const isActive = (href: string) =>
+    href === ""
+      ? pathname === base
+      : pathname.startsWith(base + href) || (href === "/wishlist" && pathname.startsWith(base + "/t/"));
 
   return (
     <div className="flex min-h-full flex-1 lg:grid lg:grid-cols-[15rem_1fr]">

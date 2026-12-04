@@ -4,12 +4,12 @@ begin;
 select plan(26);
 
 insert into public.titles (id, tmdb_id, title, year) values
-  ('7a000000-0000-0000-0000-000000000001', 155, 'The Dark Knight', 2008),
-  ('7a000000-0000-0000-0000-000000000002', 157336, 'Interstellar', 2014);
+  ('7a000000-0000-0000-0000-000000000001', 900155, 'The Dark Knight', 2008),
+  ('7a000000-0000-0000-0000-000000000002', 900336, 'Interstellar', 2014);
 
 -- The catalogue -----------------------------------------------------------------------------
 select tests.login('b0000000-0000-0000-0000-00000000000b');
-select is((select count(*)::int from public.titles), 2, 'any signed-in person can read the catalogue');
+select is((select count(*)::int from public.titles where id::text like '7a000000%'), 2, 'any signed-in person can read the catalogue');
 select throws_ok($$insert into public.titles (tmdb_id, title) values (1, 'Mine')$$, '42501', null,
   'members cannot write to the catalogue');
 

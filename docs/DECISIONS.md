@@ -62,3 +62,16 @@ Ambiguities in `docs/PRD.md` and how they are resolved. Each entry: the question
 - **D37 Invite link says who sent it.** Links carry `?by=<name>` so the invite page can show "Asha invited you"; the personal code still names who it is for.
 - **D38 Last person leaves.** If the owner leaves and nobody is left, the group is soft-deleted. Otherwise ownership passes to the person they choose, else the longest-serving admin, else the longest-serving member.
 - **D39 Seed history.** `supabase/seed.sql` has a 4-member group, a second group for isolation checks, codes in every state and fixed device codes. Weeks, ratings and discussion history are added in Phases 3 and 4, when those tables exist.
+
+## Phase 2 build (4 Dec 2026)
+
+- **D40 Default book cover.** Most posters already have the title printed on them, so a logo on top would show it twice. Default: TMDB's text-free poster with the film's title logo (or the title set in type when TMDB has no logo); when there is no text-free poster, the main poster on its own. Picking a poster with text in the chooser turns the logo off unless you chose one by hand.
+- **D41 Sample film data.** With no `TMDB_API_KEY`, the server uses built-in sample data for 8 films (real TMDB image paths and trailers, illustrative streaming services) and the UI says so. The same code path runs with a real key. The key is TMDB's "API Read Access Token", sent as a Bearer header.
+- **D42 TMDB routes need no sign-in.** Film data is public, so search and film routes are cached at the edge for 24 h and in the server for 24 h. Writing to the catalogue (`/api/titles`) needs a device with a profile.
+- **D43 Colours come from the browser.** Spine colour and the light or dark logo are read from TMDB images in the browser (TMDB allows it), so the server never downloads images. Search posters fade in over a neutral blur rather than a colour taken from each image, which would need the server to fetch every result's poster.
+- **D44 Movies only.** Search drops shows (v2). A director or actor who matches best comes first, followed by their best-known films; their Person page is v2.
+- **D45 "Automatic" logo colour** is resolved to light or dark when the cover is saved, by checking the art behind the logo's position.
+- **D46 Later in the plan.** "Make it my pick this week", "already watched by the group" and the "lost a vote" badge go live with Phase 3 (the data is ready). Custom cover uploads and adding a film by hand when TMDB lacks it are Phase 5.
+- **D47 Trailer on the book.** A muted, looping trailer fades in behind the backdrop on the book's left page after 1.5 s. Not with reduced motion or Save-Data. Play trailer opens it with sound.
+- **D48 Removing from the Wishlist** is a soft delete, and the "added" line leaves the activity feed with it. Undo (5 s) uses the same removal.
+- **D49 Film book on screen sizes.** Only one layout renders at a time (spread on 1024 px and up, single pages below), so the trailer never loads twice.
