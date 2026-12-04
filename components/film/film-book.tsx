@@ -10,6 +10,8 @@ import { findOnWishlist, setMeToo, type WishlistEntry } from "@/lib/wishlist";
 import { useSession } from "@/components/session/session-provider";
 import { useReadyGroup } from "@/components/group/group-context";
 import { Button, Notice, Splash } from "@/components/ui";
+import { Arrow, Circled, Note, Scribble } from "@/components/ui/hand";
+import { pageTint } from "@/lib/color";
 import { CastRow, KeyCrew, SampleDataNote, TrailerOverlay, useCountryName, WhereToWatch } from "./film-bits";
 import { BookCover, TmdbImg } from "./poster";
 import { CoverChooser } from "./cover-chooser";
@@ -146,33 +148,35 @@ function LeftPage({
   const mine = wish?.me_toos.some((m) => m.profile_id === myId) ?? false;
 
   return (
-    <article className="flex flex-col">
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-raised">
+    <article className="@container flex flex-col gap-7 px-5 pb-10 pt-5 sm:px-8 sm:pt-8">
+      {/* The still, framed like an illustration on the page. */}
+      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[18px] bg-black/20 shadow-[0_2px_0_rgb(255_255_255/0.3)_inset]">
         <TmdbImg path={title.backdrop_path} size="w1280" alt="" className="absolute inset-0 size-full" eager />
         {details?.trailer ? <BackdropTrailer trailerKey={details.trailer.key} /> : null}
-        <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/30 to-transparent" />
       </div>
 
-      <div className="relative -mt-28 flex flex-col gap-6 px-5 pb-10 sm:-mt-36 lg:px-8">
-        <div className="flex items-end gap-5">
-          <div className="w-32 shrink-0 sm:w-40">
-            <BookCover title={title} groupTitle={gt} size="w500" eager />
+      <div className="flex flex-col gap-6">
+        <h1 className="font-display text-[clamp(2rem,9.5cqw,3.8rem)] uppercase leading-[0.9] [overflow-wrap:break-word] [text-wrap:balance]">
+          {title.title}
+        </h1>
+        <div className="flex items-start gap-5">
+          <div className="w-28 shrink-0 -rotate-3 sm:w-36">
+            <BookCover title={title} groupTitle={gt} size="w500" eager className="shadow-[6px_8px_0_rgb(0_0_0/0.25)]" />
           </div>
-          <div className="flex min-w-0 flex-col gap-1 pb-1">
-            <h1 className="font-serif text-3xl leading-tight [text-wrap:balance] sm:text-4xl">{title.title}</h1>
+          <div className="flex min-w-0 flex-col gap-1.5 pt-1">
             {title.original_title && title.original_title !== title.title ? (
-              <p className="font-serif text-sm italic text-muted">{title.original_title}</p>
+              <p className="font-serif text-xl italic">{title.original_title}</p>
             ) : null}
-            <p className="text-sm text-muted">{meta}</p>
-            <p className="flex flex-wrap items-center gap-2 text-sm">
+            <p className="text-muted">{meta}</p>
+            <p className="flex flex-wrap items-center gap-2">
               {cert ? (
-                <span className="rounded border border-line px-1.5 text-xs" title={`Age rating in ${countryName}`}>
+                <span className="rounded-md border-2 border-text px-1.5 font-heavy text-xs" title={`Age rating in ${countryName}`}>
                   {cert}
                 </span>
               ) : null}
               {title.tmdb_rating ? <span className="text-muted">TMDB {Number(title.tmdb_rating).toFixed(1)}</span> : null}
             </p>
-            {title.director ? <p className="text-sm">{title.director}</p> : null}
+            {title.director ? <p className="font-semibold">Directed by {title.director}</p> : null}
           </div>
         </div>
 
@@ -184,14 +188,17 @@ function LeftPage({
           ) : null}
           {canEdit ? <Button variant="ghost" onClick={onChangeCover}>Change cover</Button> : null}
           {gt.changed_by ? (
-            <span className="text-xs text-faint">Cover by {gt.changed_by === myId ? "you" : (names[gt.changed_by] ?? "a former member")}</span>
+            <span className="note text-lg">Cover by {gt.changed_by === myId ? "you" : (names[gt.changed_by] ?? "a former member")}</span>
           ) : null}
         </div>
 
         {recommender ? (
-          <section className="flex flex-col gap-2 border-l-2 pl-4" style={{ borderColor: gt.spine_color ?? "var(--color-line)" }}>
-            <p className="text-sm text-muted">Recommended by {recommender}</p>
-            {wish?.pitch ? <p className="font-serif text-lg italic">&ldquo;{wish.pitch}&rdquo;</p> : null}
+          <section className="flex flex-col gap-2">
+            <Note tilt={-2} className="flex items-center gap-1 text-xl">
+              Recommended by {recommender}
+              <Arrow dir="down-right" className="w-8" />
+            </Note>
+            {wish?.pitch ? <p className="note text-[1.9rem] leading-[1.05]">&ldquo;{wish.pitch}&rdquo;</p> : null}
             {wish ? (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {wish.added_by !== myId ? (
@@ -199,15 +206,15 @@ function LeftPage({
                     type="button"
                     aria-pressed={mine}
                     onClick={onMeToo}
-                    className={`tap rounded-full border px-4 text-sm ${mine ? "border-accent/60 bg-accent/10 text-accent" : "border-line hover:border-white/25"}`}
+                    className={`tap rounded-full border-2 px-4 font-heavy text-[0.72rem] uppercase tracking-[0.06em] ${mine ? "border-text bg-text text-chalk" : "border-text/80 hover:bg-text/10"}`}
                   >
                     Me too{wish.me_toos.length ? ` · ${wish.me_toos.length}` : ""}
                   </button>
                 ) : (
-                  <span className="text-xs text-muted">{wish.me_toos.length ? `${wish.me_toos.length} Me too` : "On the Wishlist"}</span>
+                  <span className="font-hand text-lg font-semibold text-muted">{wish.me_toos.length ? `${wish.me_toos.length} Me too` : "On the Wishlist"}</span>
                 )}
                 {canRemove || wish.added_by === myId ? (
-                  <button type="button" onClick={onRemove} className="tap rounded-full px-3 text-xs text-muted hover:text-danger">
+                  <button type="button" onClick={onRemove} className="tap rounded-full px-3 text-sm text-muted underline decoration-current/40 underline-offset-4 hover:text-danger">
                     Remove from Wishlist
                   </button>
                 ) : null}
@@ -216,7 +223,7 @@ function LeftPage({
           </section>
         ) : null}
 
-        {title.overview ? <p className="font-serif text-lg leading-relaxed text-text/85">{title.overview}</p> : null}
+        {title.overview ? <p className="text-xl leading-relaxed">{title.overview}</p> : null}
 
         {details ? (
           <>
@@ -230,9 +237,9 @@ function LeftPage({
         <button
           type="button"
           onClick={onTurn}
-          className="tap self-end rounded-full border border-line px-5 text-sm text-muted hover:text-text lg:hidden"
+          className="tap flex items-center gap-2 self-end font-hand text-2xl font-semibold lg:hidden"
         >
-          What the group thinks →
+          What the group thinks <Arrow dir="right" className="w-9" />
         </button>
       </div>
       <TrailerOverlay trailer={trailer ? (details?.trailer ?? null) : null} onClose={() => setTrailer(false)} />
@@ -260,7 +267,7 @@ function People({ details }: { details: MovieDetails | null }) {
     <div className="flex flex-col gap-8">
       {groups.map(([dept, list]) => (
         <section key={dept} className="flex flex-col gap-3">
-          <h3 className="label">{dept}</h3>
+          <h3 className="font-display text-2xl uppercase leading-none">{dept}</h3>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {list.map((p) => (
               <li key={`${p.id}-${p.role}`} className="flex items-center gap-3">
@@ -268,7 +275,7 @@ function People({ details }: { details: MovieDetails | null }) {
                   path={p.profilePath}
                   size="w185"
                   alt=""
-                  className="size-10 shrink-0 rounded-full"
+                  className="size-12 shrink-0 rounded-full border-2 border-text/80"
                   fallbackTitle={p.name
                     .split(" ")
                     .map((w) => w[0])
@@ -276,24 +283,25 @@ function People({ details }: { details: MovieDetails | null }) {
                     .join("")}
                 />
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-sm">{p.name}</span>
-                  <span className="truncate text-xs text-muted">{p.role}</span>
+                  <span className="truncate font-semibold">{p.name}</span>
+                  <span className="truncate text-sm text-muted">{p.role}</span>
                 </span>
               </li>
             ))}
           </ul>
         </section>
       ))}
-      <p className="text-xs text-faint">Cast and crew from TMDB.</p>
+      <p className="text-sm text-muted">Cast and crew from TMDB.</p>
     </div>
   );
 }
 
 function Shell({ heading, body }: { heading: string; body: string }) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-dashed border-line p-8">
-      <p className="font-serif text-2xl">{heading}</p>
-      <p className="max-w-md text-muted">{body}</p>
+    <div className="flex flex-col gap-3 rounded-3xl border-2 border-dashed border-text/40 p-8">
+      <p className="font-display text-4xl uppercase leading-none">{heading}</p>
+      <Scribble className="w-48 text-marker" />
+      <p className="max-w-md text-lg">{body}</p>
     </div>
   );
 }
@@ -311,17 +319,18 @@ function RightPage({
   setTab: (t: Tab) => void;
   onBack: () => void;
 }) {
-  const tint = data.gt.spine_color ?? "#3a3a40";
   return (
     <section className="flex min-h-full flex-col" aria-label="What the group thinks">
-      <div className="sticky top-0 z-10 border-b border-line bg-ink/95 backdrop-blur">
+      <div className="sticky top-0 z-10 bg-[var(--paper)]">
         {/* Mobile: a thin strip so you never lose which film you are in. */}
-        <button type="button" onClick={onBack} className="flex w-full items-center gap-3 px-5 py-2 text-left lg:hidden">
-          <TmdbImg path={data.title.poster_path} size="w92" alt="" className="aspect-[2/3] w-6 rounded-sm" />
-          <span className="truncate font-serif">{data.title.title}</span>
-          <span className="ml-auto text-xs text-muted">← Film</span>
+        <button type="button" onClick={onBack} className="flex w-full items-center gap-3 px-5 pt-3 text-left lg:hidden">
+          <TmdbImg path={data.title.poster_path} size="w92" alt="" className="aspect-[2/3] w-7 rounded-sm" />
+          <span className="truncate font-semibold">{data.title.title}</span>
+          <span className="ml-auto flex items-center gap-1 font-hand text-xl font-semibold">
+            <Arrow dir="left" className="w-6" /> Film
+          </span>
         </button>
-        <div role="tablist" aria-label="Sections" className="-mb-2 flex gap-1 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:px-8">
+        <div role="tablist" aria-label="Sections" className="flex gap-1 overflow-x-auto border-b-2 border-text/80 px-4 pb-2 pt-4 [scrollbar-width:none] lg:px-8 lg:pt-7">
           {TABS.map((t) => {
             const active = t.id === tab;
             return (
@@ -332,24 +341,15 @@ function RightPage({
                 aria-selected={active}
                 aria-controls={`panel-${t.id}`}
                 onClick={() => setTab(t.id)}
-                className={`tap relative shrink-0 whitespace-nowrap rounded-b-md px-4 pb-3 pt-3 text-sm transition ${active ? "text-text" : "text-muted hover:text-text"}`}
-                style={active ? { background: `linear-gradient(to bottom, ${tint}cc, ${tint}33)` } : undefined}
+                className={`tap shrink-0 whitespace-nowrap px-3 py-2 font-display text-xl uppercase leading-none transition ${active ? "text-text" : "text-faint hover:text-text"}`}
               >
-                {t.label}
-                {active ? (
-                  // Ribbon tail
-                  <span
-                    aria-hidden
-                    className="absolute -bottom-2 left-1/2 size-0 -translate-x-1/2 border-x-8 border-t-8 border-x-transparent"
-                    style={{ borderTopColor: `${tint}55` }}
-                  />
-                ) : null}
+                {active ? <Circled className="text-marker [&>span]:text-text">{t.label}</Circled> : t.label}
               </button>
             );
           })}
         </div>
       </div>
-      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="flex-1 px-5 py-8 lg:px-8">
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="flex-1 px-5 py-8 lg:px-10">
         {tab === "verdict" ? (
           <Shell heading="Not picked yet" body="Once the group picks and watches this film, everyone's sealed ratings and reviews open here at the reveal." />
         ) : tab === "discussion" ? (
@@ -416,7 +416,7 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
   if (data === null) {
     return (
       <main className="mx-auto flex max-w-md flex-col gap-4 px-5 py-16">
-        <h1 className="font-serif text-3xl">This film isn&rsquo;t in this group</h1>
+        <h1 className="font-display text-4xl uppercase">This film isn&rsquo;t in this group</h1>
         <p className="text-muted">It may have been removed, or it belongs to another group.</p>
         <Link href={`/g/${group.id}/wishlist`} className="text-accent underline-offset-4 hover:underline">
           Back to the Wishlist
@@ -463,6 +463,9 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
   );
   const right = <RightPage data={data} details={details} tab={tab} setTab={setTab} onBack={() => setPage("left")} />;
 
+  const leftPaper = { ["--paper" as string]: pageTint(data.gt.spine_color) };
+  const rightPaper = { ["--paper" as string]: "var(--color-cream)" };
+
   return (
     <main className="flex flex-1 flex-col">
       {message ? (
@@ -472,14 +475,21 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
       ) : null}
 
       {wide ? (
-        // Desktop: an uneven spread, each page scrolling on its own.
-        <div className="grid h-dvh grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <div className="overflow-y-auto border-r border-line">{left}</div>
-          <div className="overflow-y-auto bg-surface/40">{right}</div>
+        // Desktop: an open book on the table, an uneven spread, each page scrolling on its own.
+        <div className="h-dvh py-5 pr-5">
+          <div className="page relative grid h-full grid-cols-[minmax(0,2fr)_minmax(0,3fr)] overflow-hidden">
+            <div className="paper overflow-y-auto rounded-l-[var(--radius-page)]" style={leftPaper}>{left}</div>
+            <div className="paper overflow-y-auto rounded-r-[var(--radius-page)]" style={rightPaper}>{right}</div>
+            {/* The gutter where the pages meet. */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 left-[40%] w-10 -translate-x-1/2 bg-[linear-gradient(90deg,transparent,rgb(0_0_0/0.16)_45%,rgb(0_0_0/0.28)_50%,rgb(0_0_0/0.1)_56%,transparent)]"
+            />
+          </div>
         </div>
       ) : (
       // Mobile: one page at a time; swipe or tap the corner to turn.
-      <div className="overflow-hidden">
+      <div className="overflow-hidden px-2.5 pb-3">
         <AnimatePresence initial={false} mode="popLayout">
           <motion.div
             key={page}
@@ -496,7 +506,9 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
               if (info.offset.x > 80 && page === "right") setPage("left");
             }}
           >
-            {page === "left" ? left : right}
+            <div className="paper page min-h-[80dvh] overflow-hidden" style={page === "left" ? leftPaper : rightPaper}>
+              {page === "left" ? left : right}
+            </div>
           </motion.div>
         </AnimatePresence>
       </div>

@@ -55,21 +55,21 @@ export function Activity({ groupId }: { groupId: string }) {
 
   if (!lines || lines.length === 0) return null;
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="label">Lately</h2>
-      <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-surface">
+    <section className="flex flex-col gap-4">
+      <h2 className="font-display text-3xl uppercase leading-none">Lately</h2>
+      <ul className="flex flex-col divide-y-2 divide-dashed divide-line">
         {lines.map((l) =>
           l.film ? (
             <li key={l.id}>
-              <Link href={`/g/${groupId}/t/${l.film.id}`} className="flex items-center gap-4 p-4 hover:bg-white/[0.03]">
-                <TmdbImg path={l.film.poster_path} size="w92" alt="" className="aspect-[2/3] w-10 shrink-0 rounded" fallbackTitle={l.film.title.slice(0, 1)} />
+              <Link href={`/g/${groupId}/t/${l.film.id}`} className="group flex items-center gap-4 py-3">
+                <TmdbImg path={l.film.poster_path} size="w92" alt="" className="aspect-[2/3] w-12 shrink-0 rounded-md shadow-[3px_3px_0_rgb(0_0_0/0.25)] transition group-hover:-rotate-3" fallbackTitle={l.film.title.slice(0, 1)} />
                 <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-sm">
+                  <span className="text-lg leading-snug">
                     {l.actor ? (l.actor.id === myId ? "You" : l.actor.display_name) : "A former member"} added{" "}
-                    <span className="font-serif text-base">{l.film.title}</span>
+                    <span className="font-semibold underline decoration-2 underline-offset-4 group-hover:decoration-marker">{l.film.title}</span>
                     <span className="text-muted"> · {ago(l.created_at)}</span>
                   </span>
-                  {l.payload.pitch ? <span className="truncate font-serif text-sm italic text-muted">&ldquo;{l.payload.pitch}&rdquo;</span> : null}
+                  {l.payload.pitch ? <span className="note truncate text-xl">&ldquo;{l.payload.pitch}&rdquo;</span> : null}
                 </span>
               </Link>
             </li>

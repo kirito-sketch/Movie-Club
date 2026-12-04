@@ -65,13 +65,13 @@ function ResultRow({
       aria-selected={active}
       onClick={onOpen}
       onMouseMove={onHover}
-      className={`flex cursor-pointer items-center gap-4 rounded-lg px-3 py-2 ${active ? "bg-white/[0.07]" : ""}`}
+      className={`flex cursor-pointer items-center gap-4 rounded-2xl px-3 py-2 ${active ? "bg-sun" : ""}`}
     >
       <motion.span layoutId={`poster-${r.tmdbId}`} className="block w-11 shrink-0">
-        <TmdbImg path={r.posterPath} size="w92" alt="" className="aspect-[2/3] w-11 rounded" fallbackTitle={r.title.slice(0, 1)} />
+        <TmdbImg path={r.posterPath} size="w92" alt="" className="aspect-[2/3] w-11 rounded-md shadow-[2px_3px_0_rgb(0_0_0/0.25)]" fallbackTitle={r.title.slice(0, 1)} />
       </motion.span>
       <span className="flex min-w-0 flex-col">
-        <span className="truncate font-serif text-lg leading-tight">{r.title}</span>
+        <span className="truncate text-lg font-semibold leading-tight">{r.title}</span>
         <span className="truncate text-sm text-muted">
           {[r.year, r.director].filter(Boolean).join(" · ") || " "}
         </span>
@@ -85,10 +85,10 @@ function SkeletonRows() {
     <ul aria-hidden className="flex flex-col gap-1 px-3">
       {Array.from({ length: 5 }, (_, i) => (
         <li key={i} className="flex items-center gap-4 py-2">
-          <span className="aspect-[2/3] w-11 animate-pulse rounded bg-raised motion-reduce:animate-none" />
+          <span className="aspect-[2/3] w-11 animate-pulse rounded bg-text/10 motion-reduce:animate-none" />
           <span className="flex flex-1 flex-col gap-2">
-            <span className="h-4 w-1/2 animate-pulse rounded bg-raised motion-reduce:animate-none" />
-            <span className="h-3 w-1/3 animate-pulse rounded bg-raised motion-reduce:animate-none" />
+            <span className="h-4 w-1/2 animate-pulse rounded bg-text/10 motion-reduce:animate-none" />
+            <span className="h-3 w-1/3 animate-pulse rounded bg-text/10 motion-reduce:animate-none" />
           </span>
         </li>
       ))}
@@ -118,7 +118,7 @@ function SearchStep({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="border-b border-line px-5 pb-4">
+      <div className="border-b-2 border-text/80 px-5 pb-4">
         <label htmlFor={`${listId}-q`} className="sr-only">
           Search for a film
         </label>
@@ -149,19 +149,19 @@ function SearchStep({
               onOpen(movies[current]);
             }
           }}
-          className="tap w-full rounded-lg border border-line bg-surface px-4 text-lg text-text placeholder:text-faint focus:border-accent focus:outline-none"
+          className="tap w-full rounded-2xl border-2 border-text bg-raised px-4 text-xl text-text shadow-[3px_3px_0_rgb(0_0_0/0.2)] placeholder:text-faint focus:outline-none"
         />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto py-3" aria-live="polite">
         {state.status === "idle" ? (
-          <p className="px-5 py-6 text-sm text-muted">Type at least 2 letters.</p>
+          <p className="note px-5 py-6 text-2xl">Type at least 2 letters.</p>
         ) : state.status === "loading" ? (
           <SkeletonRows />
         ) : state.status === "down" ? (
-          <p className="px-5 py-6 text-sm text-muted">Search is down, try again soon.</p>
+          <p className="note px-5 py-6 text-2xl">Search is down, try again soon.</p>
         ) : movies.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-muted">
+          <p className="note px-5 py-6 text-2xl">
             Nothing found for &lsquo;{state.query}&rsquo;. Check the spelling or try the original title.
           </p>
         ) : (
@@ -170,7 +170,7 @@ function SearchStep({
               <div className="flex items-center gap-3 px-5 pb-2 pt-1">
                 <TmdbImg path={person.profilePath} size="w185" alt="" className="size-10 rounded-full" fallbackTitle={person.name.slice(0, 1)} />
                 <span className="text-sm">
-                  <span className="font-serif text-lg">{person.name}</span>
+                  <span className="text-lg font-semibold">{person.name}</span>
                   <span className="text-muted"> · films</span>
                 </span>
               </div>
@@ -305,12 +305,12 @@ function PreviewStep({
           {details?.backdropPath ? (
             <TmdbImg path={details.backdropPath} size="w780" alt="" className="absolute inset-0 size-full" eager />
           ) : null}
-          <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/40 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[var(--paper)] via-[var(--paper)]/30 to-transparent" />
         </div>
         <button
           type="button"
           onClick={onBack}
-          className="tap absolute left-3 top-3 rounded-full bg-black/50 px-4 text-sm text-text backdrop-blur hover:bg-black/70"
+          className="tap absolute left-3 top-3 rounded-full bg-black/60 px-4 text-sm text-chalk backdrop-blur hover:bg-black/75"
         >
           ← Results
         </button>
@@ -326,12 +326,12 @@ function PreviewStep({
             />
           </motion.span>
           <div className="flex min-w-0 flex-col gap-1 pb-1">
-            <h2 className="font-serif text-3xl leading-tight [text-wrap:balance]">{details?.title ?? basic.title}</h2>
+            <h2 className="font-display text-4xl uppercase leading-[0.92] [overflow-wrap:anywhere] [text-wrap:balance]">{details?.title ?? basic.title}</h2>
             {details?.originalTitle ? <p className="font-serif text-sm italic text-muted">{details.originalTitle}</p> : null}
             <p className="text-sm text-muted">{meta}</p>
             <p className="flex flex-wrap items-center gap-2 text-sm">
               {details?.certification ? (
-                <span className="rounded border border-line px-1.5 text-xs" title={`Age rating in ${countryName}`}>
+                <span className="rounded-md border-2 border-text px-1.5 font-heavy text-xs" title={`Age rating in ${countryName}`}>
                   {details.certification}
                 </span>
               ) : null}
@@ -355,7 +355,7 @@ function PreviewStep({
             <KeyCrew crew={details.keyCrew} />
             <CastRow cast={details.cast} />
             <WhereToWatch where={details.whereToWatch} countryName={countryName} />
-            {details.overview ? <p className="font-serif text-base leading-relaxed text-text/85">{details.overview}</p> : null}
+            {details.overview ? <p className="text-lg leading-relaxed">{details.overview}</p> : null}
             <SampleDataNote source={details.source} />
           </>
         ) : !detailsError ? (
@@ -365,7 +365,7 @@ function PreviewStep({
         ) : null}
       </div>
 
-      <div className="sticky bottom-0 flex flex-col gap-3 border-t border-line bg-surface/95 px-5 py-4 backdrop-blur">
+      <div className="sticky bottom-0 flex flex-col gap-3 border-t-2 border-text/80 bg-[var(--paper)] px-5 py-4">
         {existing === undefined ? (
           <div className="h-11" />
         ) : existing ? (
@@ -382,16 +382,16 @@ function PreviewStep({
         ) : (
           <>
             <label className="flex flex-col gap-1.5">
-              <span className="label">Your pitch (optional)</span>
+              <span className="note text-2xl">Your pitch (optional): why should the group watch it?</span>
               <textarea
                 value={pitch}
                 maxLength={PITCH_MAX}
                 rows={2}
                 onChange={(e) => setPitch(e.target.value)}
                 placeholder="Why the group should watch it"
-                className="resize-none rounded-lg border border-line bg-raised px-4 py-3 text-base text-text placeholder:text-faint focus:border-accent focus:outline-none"
+                className="resize-none rounded-2xl border-2 border-text/70 bg-raised px-4 py-3 font-hand text-2xl font-semibold text-text placeholder:text-faint focus:border-text focus:outline-none"
               />
-              <span className="self-end text-xs text-faint">
+              <span className="self-end text-sm text-muted">
                 {pitch.length}/{PITCH_MAX}
               </span>
             </label>
@@ -457,11 +457,12 @@ export function AddTitleSheet({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, ease: "easeOut" }}
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[100dvh] w-full flex-col overflow-hidden bg-surface sm:h-[min(52rem,92dvh)] sm:max-w-2xl sm:rounded-2xl sm:border sm:border-line"
+        className="paper flex h-[100dvh] w-full flex-col overflow-hidden sm:page sm:h-[min(52rem,92dvh)] sm:max-w-2xl sm:rounded-[var(--radius-page)]"
+        style={{ ["--paper" as string]: "var(--color-cream)" }}
       >
         <header className="flex items-center justify-between px-5 pb-3 pt-4">
-          <h2 className="label text-text">Add a film</h2>
-          <button type="button" onClick={onClose} className="tap rounded-full px-3 text-sm text-muted hover:text-text">
+          <h2 className="font-display text-3xl uppercase leading-none">Add a film</h2>
+          <button type="button" onClick={onClose} className="tap rounded-full px-3 font-hand text-2xl font-semibold text-muted hover:text-text">
             Close
           </button>
         </header>

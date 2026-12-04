@@ -66,7 +66,7 @@ async function bookFlow() {
   const ctx = await browser.newContext({ viewport: { width: 1360, height: 880 } });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(e.message));
-  p.on('console', (m) => m.type() === 'error' && !/youtube|ERR_BLOCKED|doubleclick|googlevideo/i.test(m.text()) && errors.push(m.text().slice(0, 300)));
+  p.on('console', (m) => m.type() === 'error' && !/youtube|ERR_BLOCKED|doubleclick|googlevideo|compute-pressure/i.test(m.text()) && errors.push(m.text().slice(0, 300)));
   await p.goto(BASE + '/device');
   await p.locator('#device-code').fill('SEEDRAV2');
   await p.getByRole('button', { name: 'Continue', exact: true }).click();

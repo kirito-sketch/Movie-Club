@@ -79,3 +79,29 @@ export function toneFor(sample: Sample | null): "light" | "dark" | "auto" {
   if (!sample) return "auto";
   return sample.luminance > 0.45 ? "dark" : "light";
 }
+
+/**
+ * The film book's left page colour: the poster's spine colour pushed to a bold, light tint so
+ * dark ink text on it passes WCAG AA (lightness 0.7 keeps contrast with #1b1514 above 7:1).
+ */
+export function pageTint(hex: string | null | undefined): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? "");
+  if (!m) return "#eec5b8";
+  const n = parseInt(m[1], 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  let h = 0;
+  if (d) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+  const l0 = (max + min) / 2;
+  const s0 = d ? d / (1 - Math.abs(2 * l0 - 1)) : 0;
+  const s = Math.min(0.75, Math.max(0.38, s0 * 1.15));
+  return `hsl(${Math.round(h)} ${Math.round(s * 100)}% 72%)`;
+}

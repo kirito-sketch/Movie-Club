@@ -1,11 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Grenze_Gotisch, Newsreader } from "next/font/google";
+import { Archivo_Black, Caveat, Grenze_Gotisch, Newsreader, Permanent_Marker } from "next/font/google";
 import { APP_NAME, APP_TAGLINE } from "@/lib/config";
 import { ServiceWorker } from "@/components/pwa/service-worker";
 import { SessionProvider } from "@/components/session/session-provider";
 import "./globals.css";
 
-const dmSans = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin"], display: "swap" });
+// Type (docs/DESIGN.md): Newsreader for reading and UI, Permanent Marker for hand-lettered titles,
+// Caveat for margin notes, Archivo Black for heavy caps labels, Grenze Gotisch for one house cover style.
+const marker = Permanent_Marker({ variable: "--font-marker", weight: "400", subsets: ["latin"], display: "swap" });
+const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], display: "swap" });
+const archivoBlack = Archivo_Black({ variable: "--font-archivo-black", weight: "400", subsets: ["latin"], display: "swap" });
 const newsreader = Newsreader({
   variable: "--font-newsreader",
   subsets: ["latin"],
@@ -24,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0b0c",
+  themeColor: "#141111",
   colorScheme: "dark",
   viewportFit: "cover",
 };
@@ -33,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${dmSans.variable} ${newsreader.variable} ${grenze.variable} h-full antialiased`}
+      className={`${newsreader.variable} ${marker.variable} ${caveat.variable} ${archivoBlack.variable} ${grenze.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <SessionProvider>{children}</SessionProvider>

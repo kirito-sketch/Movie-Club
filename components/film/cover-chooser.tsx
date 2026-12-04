@@ -43,7 +43,7 @@ function Choice({
       aria-checked={selected}
       aria-label={label}
       onClick={onClick}
-      className={`relative overflow-hidden rounded-md border-2 transition ${selected ? "border-accent" : "border-transparent hover:border-white/25"} ${className}`}
+      className={`relative overflow-hidden rounded-md border-2 transition ${selected ? "border-text ring-2 ring-marker ring-offset-2 ring-offset-[var(--paper)]" : "border-transparent hover:border-text/40"} ${className}`}
     >
       {children}
     </button>
@@ -63,8 +63,8 @@ function Segmented<T extends string>({
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="label mb-2">{label}</legend>
-      <div role="radiogroup" className="inline-flex w-fit rounded-full border border-line p-1">
+      <legend className="mb-2 font-display text-xl uppercase leading-none">{label}</legend>
+      <div role="radiogroup" className="inline-flex w-fit rounded-full border-2 border-text/80 p-1">
         {options.map((o) => (
           <button
             key={o.value}
@@ -72,7 +72,7 @@ function Segmented<T extends string>({
             role="radio"
             aria-checked={value === o.value}
             onClick={() => onChange(o.value)}
-            className={`tap rounded-full px-4 text-sm ${value === o.value ? "bg-white/10 text-text" : "text-muted hover:text-text"}`}
+            className={`tap rounded-full px-4 text-sm ${value === o.value ? "bg-text font-semibold text-chalk" : "text-muted hover:text-text"}`}
           >
             {o.label}
           </button>
@@ -196,24 +196,25 @@ export function CoverChooser({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22 }}
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[100dvh] w-full flex-col overflow-hidden bg-surface sm:h-[min(56rem,92dvh)] sm:max-w-4xl sm:rounded-2xl sm:border sm:border-line"
+        className="paper flex h-[100dvh] w-full flex-col overflow-hidden sm:page sm:h-[min(56rem,92dvh)] sm:max-w-4xl sm:rounded-[var(--radius-page)]"
+        style={{ ["--paper" as string]: "var(--color-cream)" }}
       >
-        <header className="flex items-center justify-between border-b border-line px-5 py-3">
-          <h2 className="label text-text">Cover for {title.title}</h2>
-          <button type="button" onClick={onClose} className="tap rounded-full px-3 text-sm text-muted hover:text-text">
+        <header className="flex items-center justify-between border-b-2 border-text/80 px-5 py-3">
+          <h2 className="font-display text-2xl uppercase leading-none">Cover for {title.title}</h2>
+          <button type="button" onClick={onClose} className="tap rounded-full px-3 font-hand text-2xl font-semibold text-muted hover:text-text">
             Cancel
           </button>
         </header>
         <div className="grid min-h-0 flex-1 grid-rows-[auto_1fr] sm:grid-cols-[16rem_1fr] sm:grid-rows-1">
-          <div className="flex justify-center border-b border-line p-5 sm:border-b-0 sm:border-r">
+          <div className="flex justify-center border-b-2 border-text/30 p-5 sm:border-b-0 sm:border-r-2">
             <div className="w-32 sm:w-52">
               <BookCover title={title} groupTitle={groupTitle} layers={layers} size="w500" eager />
-              <p className="mt-3 text-center text-xs text-faint">Only this group&rsquo;s copy changes.</p>
+              <p className="note mt-3 text-center text-xl">Only this group&rsquo;s copy changes.</p>
             </div>
           </div>
           <div className="flex min-h-0 flex-col gap-8 overflow-y-auto p-5">
             <section className="flex flex-col gap-3">
-              <h3 className="label">Cover art</h3>
+              <h3 className="font-display text-xl uppercase leading-none">Cover art</h3>
               <div role="radiogroup" aria-label="Posters" className="grid grid-cols-4 gap-2 sm:grid-cols-6">
                 {posters.map((p) => (
                   <Choice
@@ -223,7 +224,7 @@ export function CoverChooser({
                     onClick={() => chooseArt({ source: "tmdb_poster", path: p.path }, p.lang !== null)}
                   >
                     <TmdbImg path={p.path} size="w154" alt="" className="aspect-[2/3] w-full" />
-                    <span className="absolute inset-x-0 bottom-0 bg-black/70 px-1 py-0.5 text-[0.6rem] text-text">{langName(p.lang)}</span>
+                    <span className="absolute inset-x-0 bottom-0 bg-black/70 px-1 py-0.5 text-[0.65rem] text-chalk">{langName(p.lang)}</span>
                   </Choice>
                 ))}
               </div>
@@ -241,11 +242,11 @@ export function CoverChooser({
                   ))}
                 </div>
               ) : null}
-              <p className="text-xs text-faint">Uploading your own art comes in a later update.</p>
+              <p className="text-sm text-muted">Uploading your own art comes in a later update.</p>
             </section>
 
             <section className="flex flex-col gap-3">
-              <h3 className="label">Title</h3>
+              <h3 className="font-display text-xl uppercase leading-none">Title</h3>
               <div role="radiogroup" aria-label="Title logo" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {logos.map((l) => (
                   <Choice
@@ -265,12 +266,12 @@ export function CoverChooser({
                     label={`${HOUSE_STYLE_NAMES[s]} type`}
                     selected={logo.source === "house" && logo.style === s}
                     onClick={() => chooseLogo({ source: "house", style: s })}
-                    className="flex h-20 items-center justify-center bg-raised p-2 [container-type:inline-size]"
+                    className="flex h-20 items-center justify-center bg-white/50 p-2 [container-type:inline-size]"
                   >
                     <span
                       className={
                         s === 1
-                          ? "font-display text-2xl"
+                          ? "font-blackletter text-2xl"
                           : s === 2
                             ? "font-serif text-xl italic"
                             : s === 3
@@ -286,12 +287,12 @@ export function CoverChooser({
                   label="No title (the art already shows it)"
                   selected={logo.source === "none"}
                   onClick={() => chooseLogo({ source: "none" })}
-                  className="flex h-20 items-center justify-center bg-raised p-2 text-sm text-muted"
+                  className="flex h-20 items-center justify-center bg-white/50 p-2 text-sm text-muted"
                 >
                   No title
                 </Choice>
               </div>
-              {!logos.length ? <p className="text-xs text-faint">TMDB has no title logo for this film, so it is set in type.</p> : null}
+              {!logos.length ? <p className="text-sm text-muted">TMDB has no title logo for this film, so it is set in type.</p> : null}
             </section>
 
             {logo.source !== "none" ? (
@@ -320,7 +321,7 @@ export function CoverChooser({
             ) : null}
           </div>
         </div>
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-text/80 px-5 py-3">
           <Button variant="ghost" busy={busy} onClick={() => save(true)}>
             Use the original
           </Button>

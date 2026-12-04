@@ -9,6 +9,7 @@ import { fetchWishlist, setMeToo, type WishlistEntry } from "@/lib/wishlist";
 import { useSession } from "@/components/session/session-provider";
 import { useReadyGroup } from "@/components/group/group-context";
 import { Button, Notice, Splash } from "@/components/ui";
+import { Arrow, Note } from "@/components/ui/hand";
 import { AddTitleSheet } from "./add-title-sheet";
 import { BookCover } from "./poster";
 
@@ -33,12 +34,12 @@ function Select({
   options: { value: string; label: string }[];
 }) {
   return (
-    <label className="flex flex-col gap-1">
+    <label className="flex shrink-0 flex-col gap-1">
       <span className="label">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="tap rounded-lg border border-line bg-surface px-3 text-sm"
+        className="tap rounded-full border-2 border-text/80 bg-transparent px-4 font-semibold"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -70,17 +71,23 @@ function Card({
   const mine = e.me_toos.some((m) => m.profile_id === myId);
   const own = e.added_by === myId;
   const adder = own ? "you" : (e.adder?.display_name ?? "a former member");
+  // A slight, stable tilt per card, like posters pinned to a board.
+  const tilt = ((e.id.charCodeAt(0) + e.id.charCodeAt(e.id.length - 1)) % 5) - 2;
   return (
     <motion.li layout="position" className="flex flex-col gap-3" transition={{ duration: 0.25 }}>
       <Link href={`/g/${groupId}/t/${e.title.id}`} className="group relative block rounded-[var(--radius-frame)] focus-visible:outline-offset-4">
         <motion.span layoutId={fresh ? `poster-${e.title.tmdb_id}` : undefined} className="block" transition={{ duration: 0.3, ease: "easeOut" }}>
-          <BookCover title={e.title} groupTitle={e.gt} className="transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none" />
+          <span className="block transition-transform duration-200 group-hover:-translate-y-1 group-hover:rotate-0 motion-reduce:transition-none" style={{ transform: `rotate(${tilt * 0.6}deg)` }}>
+            <BookCover title={e.title} groupTitle={e.gt} className="shadow-[6px_8px_0_rgb(0_0_0/0.22)]" />
+          </span>
         </motion.span>
         {fresh ? (
-          <span className="absolute left-2 top-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-ink">New</span>
+          <span className="note absolute -right-2 -top-4 rotate-6 rounded-full bg-marker px-3 py-0.5 text-xl text-chalk" style={{ color: "#fbf6ea" }}>
+            New!
+          </span>
         ) : null}
         {e.lost_votes > 0 ? (
-          <span className="absolute bottom-2 left-2 rounded-full bg-black/70 px-2 py-0.5 text-xs text-text backdrop-blur">
+          <span className="absolute bottom-2 left-2 rounded-full bg-black/75 px-2 py-0.5 text-xs text-chalk backdrop-blur">
             Lost a vote
           </span>
         ) : null}
@@ -90,17 +97,17 @@ function Card({
         </span>
       </Link>
       <div className="flex flex-col gap-1">
-        <p className="font-serif text-lg leading-tight">
-          {e.title.title} {e.title.year ? <span className="text-sm text-muted">{e.title.year}</span> : null}
+        <p className="text-lg font-semibold leading-tight">
+          {e.title.title} {e.title.year ? <span className="font-normal text-muted">{e.title.year}</span> : null}
         </p>
-        <p className="text-xs text-muted">
+        <p className="text-sm text-muted">
           {[runtimeText(e.title.runtime), `Added by ${adder}`].filter(Boolean).join(" · ")}
         </p>
-        {e.pitch ? <p className="line-clamp-3 font-serif text-sm italic text-text/80">&ldquo;{e.pitch}&rdquo;</p> : null}
+        {e.pitch ? <p className="note line-clamp-3 text-xl">&ldquo;{e.pitch}&rdquo;</p> : null}
       </div>
       <div className="mt-auto flex flex-wrap items-center gap-2">
         {own ? (
-          <span className="text-xs text-muted">
+          <span className="font-hand text-lg font-semibold text-muted">
             {e.me_toos.length ? `${e.me_toos.length} Me too` : "No Me too yet"}
           </span>
         ) : (
@@ -108,8 +115,8 @@ function Card({
             type="button"
             aria-pressed={mine}
             onClick={() => onMeToo(e)}
-            className={`tap rounded-full border px-4 text-sm transition ${
-              mine ? "border-accent/60 bg-accent/10 text-accent" : "border-line text-text hover:border-white/25"
+            className={`tap rounded-full border-2 px-4 font-heavy text-[0.72rem] uppercase tracking-[0.06em] transition ${
+              mine ? "border-text bg-text text-chalk" : "border-text/80 text-text hover:bg-text/10"
             }`}
           >
             Me too{e.me_toos.length ? ` · ${e.me_toos.length}` : ""}
@@ -119,7 +126,7 @@ function Card({
           <button
             type="button"
             onClick={() => onRemove(e)}
-            className="tap rounded-full px-3 text-xs text-muted hover:text-danger"
+            className="tap rounded-full px-2 text-sm text-muted underline decoration-current/40 underline-offset-4 hover:text-danger"
             aria-label={`Remove ${e.title.title} from the Wishlist`}
           >
             Remove
@@ -230,13 +237,17 @@ export function WishlistPage() {
   if (!me) return <Splash />;
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-8 lg:px-10">
+    <main className="flex w-full flex-col gap-7 px-6 py-8 sm:px-10 lg:py-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-4xl">Wishlist</h1>
-          <p className="text-sm text-muted">
-            {items ? `${items.length} ${items.length === 1 ? "film" : "films"} to watch someday` : " "}
-          </p>
+        <div className="relative">
+          <h1 className="font-display text-[clamp(3.4rem,10vw,6.5rem)] uppercase leading-[0.86]">Wishlist</h1>
+          {items ? (
+            <Note tilt={-3} className="mt-1 flex items-center gap-1 text-2xl sm:absolute sm:-right-4 sm:top-2 sm:mt-0 sm:translate-x-full sm:whitespace-nowrap">
+              <Arrow dir="up" className="w-8 sm:hidden" />
+              <Arrow dir="left" className="hidden w-10 sm:inline-block" />
+              {items.length} {items.length === 1 ? "film" : "films"} to watch someday
+            </Note>
+          ) : null}
         </div>
         <Button variant="primary" onClick={() => setAdding(true)}>
           Add a film
@@ -246,7 +257,7 @@ export function WishlistPage() {
       {failed ? <Notice tone="danger">Could not load the Wishlist. Check your connection.</Notice> : null}
 
       {items && items.length > 0 ? (
-        <div className="flex flex-wrap gap-4">
+        <div className="-mx-6 flex gap-3 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:gap-4 sm:px-0">
           <Select label="Added by" value={addedBy} onChange={setAddedBy} options={[{ value: "all", label: "Everyone" }, ...adders]} />
           {services.length ? (
             <Select label="Streaming" value={service} onChange={setService} options={[{ value: "all", label: "Any service" }, ...services]} />
@@ -258,8 +269,8 @@ export function WishlistPage() {
       {!items && !failed ? (
         <Splash />
       ) : items && items.length === 0 ? (
-        <section className="flex flex-col items-start gap-4 rounded-xl border border-line bg-surface p-8">
-          <p className="font-serif text-2xl">No films yet</p>
+        <section className="flex flex-col items-start gap-4 rounded-3xl border-2 border-dashed border-text/50 p-8">
+          <p className="font-display text-3xl uppercase">No films yet</p>
           <p className="max-w-md text-muted">
             Add the films you want the group to watch someday. Each week&rsquo;s picks can come straight from here.
           </p>
@@ -269,7 +280,7 @@ export function WishlistPage() {
         </section>
       ) : (
         <LayoutGroup>
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {shown.map((e) => (
               <Card
                 key={e.id}
@@ -323,11 +334,11 @@ export function WishlistPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 12 }}
               transition={{ duration: 0.2 }}
-              className="pointer-events-auto flex items-center gap-4 rounded-full border border-line bg-raised py-2 pl-5 pr-2 text-sm shadow-xl"
+              className="pointer-events-auto flex items-center gap-4 rounded-full bg-[#1b1514] py-2 pl-5 pr-2 font-semibold text-chalk shadow-[4px_5px_0_rgb(0_0_0/0.35)]"
             >
               {toast.text}
               {toast.undo ? (
-                <button type="button" onClick={toast.undo} className="tap rounded-full px-4 font-semibold text-accent hover:bg-white/5">
+                <button type="button" onClick={toast.undo} className="tap rounded-full px-4 font-heavy text-sm uppercase text-sun hover:bg-white/10">
                   Undo
                 </button>
               ) : null}

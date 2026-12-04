@@ -93,7 +93,7 @@ export function CreateGroup() {
         <p className="label">
           Step {step + 1} of 4 · {STEPS[step]}
         </p>
-        <h1 className="font-serif text-4xl">
+        <h1 className="font-display text-5xl uppercase leading-[0.95] sm:text-6xl">
           {step === 0 && "Name your group"}
           {step === 1 && "How big is it?"}
           {step === 2 && "Your weekly rhythm"}
@@ -128,7 +128,7 @@ export function CreateGroup() {
           />
           <div className="flex flex-col gap-2">
             <span className="label">Cover image (optional)</span>
-            <label className="relative flex aspect-[16/9] cursor-pointer items-center justify-center overflow-hidden rounded-[var(--radius-frame)] border border-dashed border-line bg-surface text-sm text-muted hover:border-white/25">
+            <label className="relative flex aspect-[16/9] cursor-pointer items-center justify-center overflow-hidden rounded-[var(--radius-frame)] border border-dashed border-line bg-surface text-sm text-muted hover:border-text/50">
               {coverPreview ? (
                 // eslint-disable-next-line @next/next/no-img-element -- local preview
                 <img src={coverPreview} alt="Cover preview" className="absolute inset-0 size-full object-cover" />

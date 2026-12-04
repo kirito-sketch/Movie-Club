@@ -185,7 +185,7 @@ export function InviteCodes({
                     </Button>
                     <Button onClick={() => copy(r)}>{copied === r.id ? "Copied" : "Copy message"}</Button>
                     <a
-                      className="tap inline-flex items-center rounded-full border border-line px-5 text-sm hover:border-white/25"
+                      className="tap inline-flex items-center rounded-full border border-line px-5 text-sm hover:border-text/50"
                       href={`https://wa.me/?text=${encodeURIComponent(messageFor(r))}`}
                       target="_blank"
                       rel="noreferrer"

@@ -75,3 +75,6 @@ Ambiguities in `docs/PRD.md` and how they are resolved. Each entry: the question
 - **D47 Trailer on the book.** A muted, looping trailer fades in behind the backdrop on the book's left page after 1.5 s. Not with reduced motion or Save-Data. Play trailer opens it with sound.
 - **D48 Removing from the Wishlist** is a soft delete, and the "added" line leaves the activity feed with it. Undo (5 s) uses the same removal.
 - **D49 Film book on screen sizes.** Only one layout renders at a time (spread on 1024 px and up, single pages below), so the trailer never loads twice.
+
+- **D50 New visual identity (4 Dec 2026).** Replaces D31's fonts and the dark, minimal look after the owner's new references. Permanent Marker, Caveat, Archivo Black and Newsreader (all Google Fonts, free); flat colour pages on a dark table; one page colour per section. See the top of `docs/DESIGN.md`.
+- **D51 Book page colour.** The left page of a film book is the spine colour turned into a light tint (HSL lightness 72%, saturation 38 to 75%), so dark text always passes AA, rather than the raw spine colour, which is often too dark.

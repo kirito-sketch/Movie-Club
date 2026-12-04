@@ -22,7 +22,7 @@ export function SizePicker({ value, onChange }: { value: SizePreset; onChange: (
             aria-checked={checked}
             onClick={() => onChange(p.id)}
             className={`flex flex-col items-start gap-1 rounded-xl border p-4 text-left transition ${
-              checked ? "border-accent bg-accent/10" : "border-line bg-surface hover:border-white/25"
+              checked ? "border-accent bg-accent/10" : "border-line bg-surface hover:border-text/50"
             }`}
           >
             <span className="flex w-full items-baseline justify-between">

@@ -82,7 +82,7 @@ export function AboutYouForm({
             )}
           </span>
           <div className="flex flex-col gap-2">
-            <label className="tap inline-flex cursor-pointer items-center rounded-full border border-line px-4 text-sm hover:border-white/25">
+            <label className="tap inline-flex cursor-pointer items-center rounded-full border border-line px-4 text-sm hover:border-text/50">
               Upload a photo
               <input
                 type="file"
@@ -91,7 +91,7 @@ export function AboutYouForm({
                 onChange={(e) => choose(e.target.files?.[0] ?? null)}
               />
             </label>
-            <label className="tap inline-flex cursor-pointer items-center rounded-full border border-line px-4 text-sm hover:border-white/25 sm:hidden">
+            <label className="tap inline-flex cursor-pointer items-center rounded-full border border-line px-4 text-sm hover:border-text/50 sm:hidden">
               Take one
               <input
                 type="file"

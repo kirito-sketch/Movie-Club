@@ -132,14 +132,14 @@ export function MembersPage() {
     <main className="flex flex-col gap-10 px-5 py-8 lg:px-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-4xl">Members</h1>
+          <h1 className="font-display text-5xl uppercase leading-[0.95] sm:text-6xl">Members</h1>
           <p className="text-muted">
             {active.length} {active.length === 1 ? "member" : "members"}
             {group.member_cap ? ` of ${group.member_cap}` : ""}
           </p>
         </div>
         {isAdmin ? (
-          <Link href={`/g/${group.id}/settings`} className="tap inline-flex items-center rounded-full border border-line px-5 text-sm hover:border-white/25">
+          <Link href={`/g/${group.id}/settings`} className="tap inline-flex items-center rounded-full border border-line px-5 text-sm hover:border-text/50">
             Group settings
           </Link>
         ) : null}

@@ -1,5 +1,38 @@
 # Visual direction
 
+**Revised 4 Dec 2026.** The owner rejected the first look (near-black, DM Sans, minimal) and chose new references: a lime magazine cover with black marker hand-lettering and a red handwritten note with an arrow; the Big Issue blueprint cover with chalk notes, circles and arrows; The Guardian Long Read in flat yellow and teal with a fine serif; and the picture-book spreads of howtotalktowhitekidsaboutracism.com (pink and tomato pages, grain, rounded pages on a black table). This section replaces the type and colour rules further down; the imagery, motion and tier rules still apply.
+
+## The look in one line
+
+Bold, flat-coloured pages with print grain and big rounded corners, lying on a dark grainy table. Titles are hand-lettered in marker; notes in the margin are handwritten in red (chalk on dark pages) with quick arrows, circles and scribbled underlines; reading text is a book serif.
+
+## Type (revised)
+
+| Role | Face | Where |
+|---|---|---|
+| Titles | **Permanent Marker**, uppercase | Page titles, film titles, group names, section heads, nav |
+| Notes | **Caveat** (600) | Pitches, "Recommended by", margin notes, empty states, counts |
+| Labels and main buttons | **Archivo Black**, small uppercase with tracking | Labels, primary buttons ("NEW EVERY WEEK" style) |
+| Reading and UI | **Newsreader** | Body text, forms, lists, secondary buttons |
+| One house cover style | Grenze Gotisch | "Blackletter" title style on covers only |
+
+## Colour (revised)
+
+- Table: `#141111` with grain and faint diagonal brush marks.
+- Pages: lime `#d8e45a` (Home, Welcome), sun `#f4dc3b` (Wishlist), teal `#2f9ba6` (History), blush `#eec5b8` (Members, invite), cream `#f3ead8` (sheets, the right page of a book, forms), blueprint `#1f5fc4` (kept for later dark pages, with chalk text).
+- The film book's left page takes the film's spine colour as a light, bold tint (`pageTint`, lightness 72%) so ink text passes AA.
+- Ink `#1b1514` on pages; marker red `#e0262b` for notes (ink on teal, where red fails contrast); chalk `#fbf6ea` on the table and dark pages.
+- Colour tokens switch inside `.paper`, so a component reads correctly on the table or on a page.
+
+## Hand-drawn pieces
+
+`components/ui/hand.tsx`: `Arrow`, `Circled`, `Scribble`, `Note`, `Sparkle`. All decorative and hidden from screen readers; the text beside them says the same thing.
+
+---
+
+# First direction (superseded where the revision above says so)
+
+
 Built on PRD section 14 ("every film is a book") and four references the owner picked on 4 Dec 2026. What each reference gives us:
 
 | Reference | What we take | What we leave |

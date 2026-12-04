@@ -62,7 +62,7 @@ export function DevicePage() {
   return (
     <Screen>
       <header className="flex flex-col gap-2">
-        <h1 className="font-serif text-4xl">I&rsquo;m already a member</h1>
+        <h1 className="font-display text-5xl uppercase leading-[0.95] sm:text-6xl">I&rsquo;m already a member</h1>
         <p className="text-muted">
           On a device you already use, open Profile and tap <em>Add another device</em>. Enter the code it shows. Lost
           every device? Ask a group admin for a recovery code.

@@ -54,7 +54,7 @@ export function TmdbImg({
 }
 
 const HOUSE: Record<1 | 2 | 3 | 4, string> = {
-  1: "font-display text-[clamp(1.2rem,18cqw,3.5rem)] leading-[0.95]",
+  1: "font-blackletter text-[clamp(1.2rem,18cqw,3.5rem)] leading-[0.95]",
   2: "font-serif italic text-[clamp(1rem,14cqw,2.75rem)] leading-tight",
   3: "font-sans font-semibold uppercase tracking-[0.25em] text-[clamp(0.6rem,7cqw,1.25rem)] leading-snug",
   4: "font-serif font-semibold uppercase tracking-tight text-[clamp(1rem,15cqw,3rem)] leading-[0.9]",

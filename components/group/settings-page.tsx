@@ -61,7 +61,7 @@ export function SettingsPage() {
   if (!isAdmin) {
     return (
       <main className="flex flex-col gap-4 px-5 py-10 lg:px-10">
-        <h1 className="font-serif text-4xl">Group settings</h1>
+        <h1 className="font-display text-5xl uppercase leading-[0.95] sm:text-6xl">Group settings</h1>
         <p className="text-muted">Only the owner and admins can change settings.</p>
       </main>
     );
@@ -101,7 +101,7 @@ export function SettingsPage() {
   return (
     <main className="flex max-w-2xl flex-col gap-8 px-5 py-8 lg:px-10">
       <header className="flex flex-col gap-1">
-        <h1 className="font-serif text-4xl">Group settings</h1>
+        <h1 className="font-display text-5xl uppercase leading-[0.95] sm:text-6xl">Group settings</h1>
         <p className="text-muted">Changes to the schedule and size apply from next week.</p>
       </header>
 
@@ -125,7 +125,7 @@ export function SettingsPage() {
                 No cover
               </span>
             )}
-            <label className="tap inline-flex cursor-pointer items-center rounded-full border border-line px-4 text-sm hover:border-white/25">
+            <label className="tap inline-flex cursor-pointer items-center rounded-full border border-line px-4 text-sm hover:border-text/50">
               Upload
               <input
                 type="file"

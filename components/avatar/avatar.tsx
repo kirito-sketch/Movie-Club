@@ -13,18 +13,17 @@ export function PresetArt({ preset, name, size }: { preset: AvatarPreset; name: 
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden className="block">
       <rect width="64" height="64" fill={bg} />
-      {motif === "beam" && <path d="M8 0 L56 0 L40 64 L24 64 Z" fill={fg} opacity="0.18" />}
-      {motif === "ring" && <circle cx="32" cy="32" r="22" fill="none" stroke={fg} strokeWidth="3" opacity="0.35" />}
-      {motif === "split" && <path d="M0 64 L64 0 L64 64 Z" fill={fg} opacity="0.16" />}
-      {motif === "frame" && <rect x="9" y="14" width="46" height="36" rx="3" fill="none" stroke={fg} strokeWidth="3" opacity="0.3" />}
+      {motif === "beam" && <path d="M8 0 L56 0 L40 64 L24 64 Z" fill={fg} opacity="0.22" />}
+      {motif === "ring" && <circle cx="32" cy="32" r="22" fill="none" stroke={fg} strokeWidth="3" opacity="0.4" />}
+      {motif === "split" && <path d="M0 64 L64 0 L64 64 Z" fill={fg} opacity="0.2" />}
+      {motif === "frame" && <rect x="9" y="14" width="46" height="36" rx="3" fill="none" stroke={fg} strokeWidth="3" opacity="0.35" />}
       <text
         x="32"
         y="33"
         textAnchor="middle"
         dominantBaseline="central"
-        fontFamily="var(--font-newsreader), serif"
+        fontFamily="var(--font-marker), cursive"
         fontSize="24"
-        fontStyle="italic"
         fill={fg}
       >
         {initials(name)}

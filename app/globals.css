@@ -1,24 +1,44 @@
 @import "tailwindcss";
 
-/* Design tokens: see docs/DESIGN.md */
+/* Design tokens: see docs/DESIGN.md.
+   Two surfaces. The "table" is the near-black, grainy desk everything sits on. A "page" (.paper)
+   is a flat, bold-coloured sheet with grain and big rounded corners, like a picture book or a
+   magazine cover. The colour tokens below switch meaning inside .paper, so every component reads
+   correctly on either surface. */
 @theme {
-  --color-ink: #0b0b0c;
-  --color-surface: #141416;
-  --color-raised: #1c1c1f;
-  --color-line: rgb(255 255 255 / 0.09);
-  --color-text: #f2f2f2;
-  --color-muted: #9a9a9a;
-  --color-faint: #6b6b6e;
-  --color-accent: #f5c518;
-  --color-accent-ink: #0b0b0c;
-  --color-danger: #ff6b5e;
-  --color-ok: #7ad69a;
+  --color-ink: #141111;
+  --color-surface: #1e1a19;
+  --color-raised: #2a2523;
+  --color-line: rgb(243 234 216 / 0.14);
+  --color-text: #f3ead8;
+  --color-muted: rgb(243 234 216 / 0.7);
+  --color-faint: rgb(243 234 216 / 0.5);
+  --color-accent: #f4dc3b;
+  --color-accent-ink: #141111;
+  --color-danger: #ff7b6b;
+  --color-ok: #9be08a;
 
-  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  /* The colour box (references: lime magazine cover, Big Issue blueprint, Long Read yellow and teal,
+     the pink and tomato picture-book spreads). */
+  --color-lime: #d8e45a;
+  --color-sun: #f4dc3b;
+  --color-teal: #2f9ba6;
+  --color-blush: #eec5b8;
+  --color-tomato: #d9553f;
+  --color-blueprint: #1f5fc4;
+  --color-cream: #f3ead8;
+  --color-marker: #e0262b;
+  --color-chalk: #fbf6ea;
+
+  --font-sans: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
-  --font-display: var(--font-grenze), var(--font-newsreader), serif;
+  --font-display: var(--font-marker), "Comic Sans MS", cursive;
+  --font-hand: var(--font-caveat), "Bradley Hand", cursive;
+  --font-heavy: var(--font-archivo-black), "Arial Black", sans-serif;
+  --font-blackletter: var(--font-grenze), var(--font-newsreader), serif;
 
-  --radius-frame: 6px;
+  --radius-frame: 10px;
+  --radius-page: 28px;
 }
 
 html {
@@ -28,22 +48,106 @@ html {
 
 body {
   color: var(--color-text);
-  font-family: var(--font-sans);
-  /* Light film grain on the table surface. Panels with a solid background cover it,
-     so long text never sits on texture. */
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
   background-color: var(--color-ink);
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  /* The table: grain plus faint diagonal brush marks, as under the picture book. */
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    repeating-linear-gradient(118deg, rgb(255 255 255 / 0.018) 0 2px, transparent 2px 90px),
+    repeating-linear-gradient(118deg, rgb(0 0 0 / 0.25) 0 1px, transparent 1px 37px);
   background-attachment: fixed;
 }
 
-/* Small uppercase labels with wide tracking (end cards / Filmgrab nav). */
+/* A page. Set --paper to the page colour. Dark papers (blueprint, a dark spine colour) add .paper-dark. */
+.paper {
+  --paper: var(--color-cream);
+  --color-text: #1b1514;
+  --color-muted: rgb(27 21 20 / 0.74);
+  --color-faint: rgb(27 21 20 / 0.56);
+  --color-line: rgb(27 21 20 / 0.18);
+  --color-surface: rgb(255 255 255 / 0.32);
+  --color-raised: #fffaf0;
+  --color-accent: #1b1514;
+  --color-accent-ink: #fbf6ea;
+  --color-danger: #a8181d;
+  --color-ok: #1f6a2b;
+  --ink-note: var(--color-marker);
+  position: relative;
+  isolation: isolate;
+  color: var(--color-text);
+  color-scheme: light;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(circle at 18% 22%, rgb(255 255 255 / 0.07), transparent 9%),
+    radial-gradient(circle at 72% 64%, rgb(255 255 255 / 0.06), transparent 11%),
+    radial-gradient(circle at 44% 88%, rgb(255 255 255 / 0.05), transparent 8%);
+  background-size: 520px 520px, 640px 640px, 460px 460px;
+}
+.paper::after {
+  /* Print grain on the page. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 0.22 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.paper-dark {
+  --color-text: #fbf6ea;
+  --color-muted: rgb(251 246 234 / 0.8);
+  --color-faint: rgb(251 246 234 / 0.62);
+  --color-line: rgb(251 246 234 / 0.22);
+  --color-surface: rgb(0 0 0 / 0.16);
+  --color-raised: rgb(0 0 0 / 0.28);
+  --color-accent: #fbf6ea;
+  --color-accent-ink: #1b1514;
+  --color-danger: #ffd0c8;
+  --color-ok: #d6f5c8;
+  --ink-note: var(--color-chalk);
+  color-scheme: dark;
+}
+.paper-dark::after {
+  mix-blend-mode: soft-light;
+  opacity: 0.7;
+}
+/* Blueprint grid (Big Issue). */
+.blueprint {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.12) 1px, transparent 1px),
+    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+}
+
+.page {
+  border-radius: var(--radius-page);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.25) inset,
+    0 40px 80px -30px rgb(0 0 0 / 0.85),
+    0 12px 24px -12px rgb(0 0 0 / 0.6);
+}
+
+/* Small heavy caps labels ("NEW EVERY WEEK"). */
 @utility label {
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
+  font-family: var(--font-heavy);
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-muted);
+}
+
+/* Handwritten note in the margin: red on light pages, chalk on dark ones. */
+@utility note {
+  font-family: var(--font-hand);
+  font-weight: 600;
+  color: var(--ink-note, var(--color-chalk));
+  line-height: 1.05;
 }
 
 @utility tap {
@@ -52,8 +156,13 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--color-sun);
+  color: #1b1514;
 }
 
 @media (prefers-reduced-motion: reduce) {

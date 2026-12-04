@@ -8,6 +8,7 @@ import { authHeaders, publicUrl, supabase } from "@/lib/supabase/browser";
 import { useSession } from "@/components/session/session-provider";
 import { AboutYouForm, uploadAvatar, type AboutYou } from "@/components/avatar/about-you-form";
 import { BookObject } from "@/components/ui/book-object";
+import { Arrow, Note, Sparkle } from "@/components/ui/hand";
 import { Button, Notice, Splash } from "@/components/ui";
 
 type InviteInfo = {
@@ -152,8 +153,15 @@ export function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   }
 
   return (
-    <main className="flex flex-1 flex-col items-center gap-10 px-5 py-8">
-      <p className="label text-text">{APP_NAME}</p>
+    <div className="flex flex-1 flex-col items-center px-3 py-4 sm:py-10">
+    <main
+      className="paper page relative flex w-full max-w-2xl flex-1 flex-col items-center gap-8 overflow-hidden px-6 py-8 sm:px-12"
+      style={{ ["--paper" as string]: "var(--color-blush)" }}
+    >
+      <p className="font-display text-lg leading-none">{APP_NAME}</p>
+      <Sparkle className="absolute left-10 top-24 size-5 text-white" />
+      <Sparkle className="absolute right-14 top-40 size-7 text-white" />
+      <Sparkle className="absolute left-20 top-72 size-4 text-white/80" />
 
       <BookObject
         title={info.name}
@@ -173,9 +181,12 @@ export function InvitePage({ params }: { params: Promise<{ token: string }> }) {
       {!verified ? (
         <section className="flex w-full max-w-sm flex-col items-center gap-5 text-center">
           <div className="flex flex-col gap-1">
-            <p className="font-serif text-sm italic text-muted">{inviter ? `${inviter} invited you to` : "You're invited to"}</p>
-            <h1 className="font-serif text-3xl">{info.name}</h1>
-            {info.tagline ? <p className="font-serif italic text-muted">{info.tagline}</p> : null}
+            <Note tilt={-3} className="flex items-center justify-center gap-1 text-2xl">
+              {inviter ? `${inviter} invited you to` : "You're invited to"}
+              <Arrow dir="down-right" className="w-9 text-marker" />
+            </Note>
+            <h1 className="font-display text-5xl uppercase leading-[0.92] [text-wrap:balance]">{info.name}</h1>
+            {info.tagline ? <p className="font-serif text-xl italic text-muted">{info.tagline}</p> : null}
           </div>
           <form
             className="flex w-full flex-col gap-3"
@@ -197,7 +208,7 @@ export function InvitePage({ params }: { params: Promise<{ token: string }> }) {
               maxLength={CODE_LENGTH}
               onChange={(e) => setCode(e.target.value.toUpperCase().replace(ALLOWED, ""))}
               aria-describedby={message ? "code-msg" : undefined}
-              className="tap rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl tracking-[0.5em] text-text focus:border-accent focus:outline-none"
+              className="tap rounded-2xl border-2 border-text bg-raised px-4 py-3 text-center font-heavy text-2xl tracking-[0.4em] text-text shadow-[3px_3px_0_rgb(0_0_0/0.25)] focus:outline-none"
             />
             {message ? (
               <p id="code-msg" role="alert" className="text-sm text-danger">
@@ -208,7 +219,7 @@ export function InvitePage({ params }: { params: Promise<{ token: string }> }) {
               Continue
             </Button>
           </form>
-          <p className="text-xs text-faint">The code is in the message your friend sent with this link.</p>
+          <p className="text-sm text-muted">The code is in the message your friend sent with this link.</p>
         </section>
       ) : session.status === "ready" ? (
         <div className="flex flex-col items-center gap-3">
@@ -217,10 +228,11 @@ export function InvitePage({ params }: { params: Promise<{ token: string }> }) {
         </div>
       ) : (
         <section className="flex w-full max-w-sm flex-col gap-5">
-          <h1 className="font-serif text-3xl">About you</h1>
+          <h1 className="font-display text-4xl uppercase">About you</h1>
           <AboutYouForm submitLabel="Join" busy={busy} error={message} onSubmit={(about) => redeem(about)} />
         </section>
       )}
     </main>
+    </div>
   );
 }
