@@ -64,87 +64,74 @@ function useWide() {
   );
 }
 
+const SETTLE = { type: "spring", stiffness: 320, damping: 32, mass: 0.9 } as const;
+
 /**
- * Opening a film opens the book (D84): the cover swings back on its spine, showing its
- * inside face, and the first page is underneath. It plays every time; a tap skips it.
+ * Opening a film (D84): the book is set down on the table, dropping a little and
+ * straightening as it lands. Flat paper, no 3D, nothing waits on images loading.
  */
-function OpeningCover({ cover, paper, onDone }: { cover: ReactNode; paper: string; onDone: () => void }) {
+function Landing({ play, className, children }: { play: boolean; className?: string; children: ReactNode }) {
   const reduce = useReducedMotion();
-  useEffect(() => {
-    const t = setTimeout(onDone, reduce ? 250 : 1250);
-    return () => clearTimeout(t);
-  }, [onDone, reduce]);
   return (
     <motion.div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-ink/80 backdrop-blur-sm [perspective:1800px]"
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.25 }}
-      onClick={onDone}
-      aria-hidden
+      className={`origin-bottom ${className ?? ""}`}
+      initial={play && !reduce ? { opacity: 0, y: 36, rotate: -1.8, scale: 0.97 } : false}
+      animate={{ opacity: 1, y: 0, rotate: 0, scale: 1, transition: { ...SETTLE, opacity: { duration: 0.18 } } }}
     >
-      {/* The book slides right as it opens, so the open spread ends up centred. */}
-      <motion.div
-        className="relative w-44 [transform-style:preserve-3d] sm:w-56"
-        initial={{ x: 0, rotateX: 18 }}
-        animate={reduce ? { opacity: 0 } : { x: "50%", rotateX: 8 }}
-        transition={{ delay: 0.2, duration: 0.8, ease: [0.4, 0, 0.2, 1] }}
-      >
-        {/* The first page, waiting under the cover. */}
-        <div
-          className="absolute inset-0 rounded-r-[var(--radius-frame)] bg-[var(--paper)] shadow-[inset_14px_0_18px_-12px_rgb(0_0_0/0.35)]"
-          style={{ ["--paper" as string]: paper }}
-        >
-          <div className="mx-5 mt-8 h-2 w-2/3 rounded bg-text/20" />
-          <div className="mx-5 mt-3 h-2 w-1/2 rounded bg-text/15" />
-          <div className="mx-5 mt-3 h-2 w-3/5 rounded bg-text/15" />
-        </div>
-        {/* The cover: front and inside, each hidden when facing away, turning on the left edge. */}
-        <motion.div
-          className="relative origin-left [transform-style:preserve-3d]"
-          initial={{ rotateY: 0 }}
-          animate={reduce ? {} : { rotateY: -178 }}
-          transition={{ delay: 0.2, duration: 0.8, ease: [0.45, 0, 0.2, 1] }}
-        >
-          <div className="[backface-visibility:hidden]">{cover}</div>
-          <div
-            className="absolute inset-0 rounded-[var(--radius-frame)] bg-[var(--paper)] [backface-visibility:hidden] [transform:rotateY(180deg)] shadow-[inset_-14px_0_18px_-12px_rgb(0_0_0/0.35)]"
-            style={{ ["--paper" as string]: paper }}
-          />
-        </motion.div>
-      </motion.div>
+      {children}
     </motion.div>
   );
 }
 
 /**
- * Turning a page (D84). Forward: the page you were on lifts off its spine edge and swings
- * away, showing the next one underneath. Back: the earlier page swings in and lands. The
- * spine is the left edge: the gutter on desktop, the left side of the phone.
+ * Changing tab on the right page (D84): the new sheet is laid on top, dropping a few pixels
+ * and straightening as it lands.
  */
-const TURN: Variants = {
-  enter: (dir: number) => (dir < 0 ? { rotateY: -92, filter: "brightness(0.75)" } : { rotateY: 0, filter: "brightness(1)" }),
-  center: { rotateY: 0, filter: "brightness(1)", transition: { duration: 0.34, ease: [0.25, 0.1, 0.25, 1] } },
+function TabSheet({ turnKey, children }: { turnKey: string; children: ReactNode }) {
+  const reduce = useReducedMotion();
+  return (
+    <AnimatePresence initial={false} mode="wait">
+      <motion.div
+        key={turnKey}
+        className="flex-1 origin-top-left"
+        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 18, rotate: -0.8 }}
+        animate={{ opacity: 1, y: 0, rotate: 0, transition: reduce ? { duration: 0.15 } : SETTLE }}
+        exit={{ opacity: 0, transition: { duration: 0.08 } }}
+      >
+        {children}
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+/**
+ * Phones: the two pages are a stack of paper (D84). Forward, the film page slides off to the
+ * left with a tilt and the group's page underneath straightens up. Back, the film page
+ * slides back on top.
+ */
+const STACK: Variants = {
+  enter: (dir: number) =>
+    dir < 0 ? { x: "-112%", rotate: -7, scale: 1, zIndex: 2 } : { x: 0, rotate: 1.6, scale: 0.96, zIndex: 1 },
+  center: (dir: number) => ({ x: 0, rotate: 0, scale: 1, zIndex: dir < 0 ? 2 : 1, transition: SETTLE }),
   exit: (dir: number) =>
     dir > 0
-      ? { rotateY: -92, filter: "brightness(0.75)", transition: { duration: 0.3, ease: [0.55, 0, 0.75, 0.4] } }
-      : { opacity: 0, transition: { duration: 0 } },
+      ? { x: "-112%", rotate: -7, zIndex: 2, transition: { duration: 0.34, ease: [0.4, 0, 0.7, 0.3] } }
+      : { rotate: 1.6, scale: 0.96, zIndex: 1, transition: { duration: 0.34 } },
 };
 
-function PageTurn({ turnKey, dir, className, children }: { turnKey: string; dir: number; className?: string; children: ReactNode }) {
+function PaperStack({ turnKey, dir, children }: { turnKey: string; dir: number; children: ReactNode }) {
   const reduce = useReducedMotion();
-  const d = reduce ? 0 : dir;
   return (
-    <div className={`[perspective:2200px] ${className ?? ""}`}>
-      <AnimatePresence initial={false} mode="wait" custom={d}>
+    <div className="grid [&>*]:col-start-1 [&>*]:row-start-1">
+      <AnimatePresence initial={false} custom={reduce ? 0 : dir}>
         <motion.div
           key={turnKey}
-          custom={d}
-          variants={TURN}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          className="origin-left [backface-visibility:hidden] [transform-style:preserve-3d]"
+          custom={reduce ? 0 : dir}
+          variants={reduce ? undefined : STACK}
+          initial={reduce ? { opacity: 0 } : "enter"}
+          animate={reduce ? { opacity: 1 } : "center"}
+          exit={reduce ? { opacity: 0 } : "exit"}
+          className="relative origin-bottom"
         >
           {children}
         </motion.div>
@@ -368,14 +355,12 @@ function RightPage({
   data,
   details,
   tab,
-  dir,
   setTab,
   onBack,
 }: {
   data: Loaded;
   details: MovieDetails | null;
   tab: Tab;
-  dir: number;
   setTab: (t: Tab) => void;
   onBack: () => void;
 }) {
@@ -410,7 +395,7 @@ function RightPage({
           })}
         </div>
       </div>
-      <PageTurn turnKey={tab} dir={dir} className="flex-1">
+      <TabSheet turnKey={tab}>
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="px-5 py-8 lg:px-10">
         {tab === "verdict" ? (
           <BookVerdict groupId={groupId} titleId={data.title.id} title={data.title.title} />
@@ -422,7 +407,7 @@ function RightPage({
           <People details={details} />
         )}
       </div>
-      </PageTurn>
+      </TabSheet>
     </section>
   );
 }
@@ -441,16 +426,18 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
   const asked = useSearchParams().get("tab");
   const askedTab = TABS.find((t) => t.id === asked)?.id ?? null;
   const [page, setPageState] = useState<{ at: "left" | "right"; dir: number }>({ at: askedTab ? "right" : "left", dir: 0 });
-  const [tabState, setTabState] = useState<{ tab: Tab; dir: number }>({ tab: askedTab ?? "verdict", dir: 0 });
-  const tab = tabState.tab;
-  const setPage = (at: "left" | "right") => setPageState((p) => (p.at === at ? p : { at, dir: at === "right" ? 1 : -1 }));
-  const setTab = (t: Tab) =>
-    setTabState((p) => (p.tab === t ? p : { tab: t, dir: Math.sign(TABS.findIndex((x) => x.id === t) - TABS.findIndex((x) => x.id === p.tab)) }));
+  const [tab, setTab] = useState<Tab>(askedTab ?? "verdict");
+  const setPage = (at: "left" | "right") => {
+    if (page.at === at) return;
+    // Turn from the top of the page, so the sheet you are turning to is the part you see.
+    window.scrollTo({ top: 0 });
+    setPageState({ at, dir: at === "right" ? 1 : -1 });
+  };
   const [choosing, setChoosing] = useState(false);
   const [choosingFilm, setChoosingFilm] = useState(false);
   const [week, setWeek] = useState<Week | null>(null);
-  // Opening a film opens the book, every time; not when coming back to a tab from a thread.
-  const [opening, setOpening] = useState(!askedTab);
+  // Opening a film sets the book down, every time; not when coming back to a tab from a thread.
+  const [landing] = useState(!askedTab);
   const [message, setMessage] = useState<string | null>(null);
 
   const wide = useWide();
@@ -475,7 +462,6 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
     };
   }, [group.id, titleId, country]);
 
-  const doneOpening = useCallback(() => setOpening(false), []);
 
   if (!me || data === undefined) return <Splash />;
   if (data === null) {
@@ -518,7 +504,7 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
     />
   );
   const right = (
-    <RightPage data={data} details={details} tab={tab} dir={tabState.dir} setTab={setTab} onBack={() => setPage("left")} />
+    <RightPage data={data} details={details} tab={tab} setTab={setTab} onBack={() => setPage("left")} />
   );
 
   const leftPaper = { ["--paper" as string]: pageTint(data.gt.spine_color) };
@@ -534,7 +520,7 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
 
       {wide ? (
         // Desktop: an open book on the table, an uneven spread, each page scrolling on its own.
-        <div className="h-dvh py-5 pr-5">
+        <Landing play={landing} className="h-dvh py-5 pr-5">
           <div className="page relative grid h-full grid-cols-[minmax(0,2fr)_minmax(0,3fr)] overflow-hidden">
             <div className="paper overflow-y-auto rounded-l-[var(--radius-page)]" style={leftPaper}>{left}</div>
             <div className="paper overflow-y-auto rounded-r-[var(--radius-page)]" style={rightPaper}>{right}</div>
@@ -544,9 +530,9 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
               className="pointer-events-none absolute inset-y-0 left-[40%] w-10 -translate-x-1/2 bg-[linear-gradient(90deg,transparent,rgb(0_0_0/0.16)_45%,rgb(0_0_0/0.28)_50%,rgb(0_0_0/0.1)_56%,transparent)]"
             />
           </div>
-        </div>
+        </Landing>
       ) : (
-      // Mobile: one page at a time, turning on its left edge like a page; swipe or tap to turn.
+      // Mobile: one page at a time, a stack of paper; swipe or tap to turn.
       <motion.div
         className="overflow-hidden px-2.5 pb-3"
         style={{ touchAction: "pan-y" }}
@@ -556,23 +542,19 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
           if (info.offset.x > 70 && page.at === "right") setPage("left");
         }}
       >
-        <PageTurn turnKey={page.at} dir={page.dir}>
-          <div className="paper page min-h-[80dvh] overflow-hidden" style={page.at === "left" ? leftPaper : rightPaper}>
+        <Landing play={landing}>
+        <PaperStack turnKey={page.at} dir={page.dir}>
+          <div
+            className="paper page min-h-[80dvh] overflow-hidden shadow-[6px_8px_0_rgb(0_0_0/0.35)]"
+            style={page.at === "left" ? leftPaper : rightPaper}
+          >
             {page.at === "left" ? left : right}
           </div>
-        </PageTurn>
+        </PaperStack>
+        </Landing>
       </motion.div>
       )}
 
-      <AnimatePresence>
-        {opening ? (
-          <OpeningCover
-            cover={<BookCover title={data.title} groupTitle={data.gt} size="w500" eager />}
-            paper={pageTint(data.gt.spine_color)}
-            onDone={doneOpening}
-          />
-        ) : null}
-      </AnimatePresence>
 
       {choosingFilm && week ? (
         <ChooseSheet
