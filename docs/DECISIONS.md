@@ -47,3 +47,8 @@ Ambiguities in `docs/PRD.md` and how they are resolved. Each entry: the question
 - **D28 Notification email and Instagram embeds** need accounts with other services (an email provider, a Meta developer app). Not in the MVP unless you say so: digests are in-app, and Instagram links show a plain card.
 - **D29 Search in a group (7.19)** is not in any build phase; proposed for Phase 5.
 - **D30 Anonymous sign-up abuse.** Supabase rate-limits anonymous sign-ins per IP; a CAPTCHA would need an account with hCaptcha or Turnstile, so none for now.
+
+## Visual direction (4 Dec 2026)
+
+- **D31 (review) Fonts.** The brief named Fraunces or Newsreader. With the owner's references: DM Sans for UI (from theartofendcards.com), Newsreader for reading (closest free match to Canela on howtotalktowhitekidsaboutracism.com, which is a paid font), Grenze Gotisch for big display moments (close to the end cards title lettering, which is custom art, not a font). See `docs/DESIGN.md`.
+- **D32 (review) Trailer autoplay.** Muted, looped YouTube trailer on the film book's left page and Home's current book only; never in grids; off for reduced motion, Data Saver and (by default) mobile data. Keeps the PRD 11 load target.
