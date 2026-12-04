@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* Design tokens: see docs/DESIGN.md */
+@theme {
+  --color-ink: #0b0b0c;
+  --color-surface: #141416;
+  --color-raised: #1c1c1f;
+  --color-line: rgb(255 255 255 / 0.09);
+  --color-text: #f2f2f2;
+  --color-muted: #9a9a9a;
+  --color-faint: #6b6b6e;
+  --color-accent: #f5c518;
+  --color-accent-ink: #0b0b0c;
+  --color-danger: #ff6b5e;
+  --color-ok: #7ad69a;
+
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-display: var(--font-grenze), var(--font-newsreader), serif;
+
+  --radius-frame: 6px;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--color-ink);
+}
+
+body {
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  /* Light film grain on the table surface. Panels with a solid background cover it,
+     so long text never sits on texture. */
+  background-color: var(--color-ink);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-attachment: fixed;
+}
+
+/* Small uppercase labels with wide tracking (end cards / Filmgrab nav). */
+@utility label {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+@utility tap {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

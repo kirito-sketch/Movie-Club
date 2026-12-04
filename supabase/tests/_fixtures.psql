@@ -1,0 +1,49 @@
+-- Shared fixtures for pgTAP tests. Included with \ir; everything rolls back with the test.
+-- People: alice (owner of A), bob (member of A), carol (owner of B), dave (signed in, no profile).
+
+create schema if not exists tests;
+
+create or replace function tests.login(p_uid uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+
+create or replace function tests.logout() returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('role', 'postgres', true);
+end $$;
+
+grant usage on schema tests to authenticated, anon, service_role;
+grant execute on all functions in schema tests to authenticated, anon, service_role;
+
+insert into auth.users (id, aud, role, is_anonymous) values
+  ('a0000000-0000-0000-0000-00000000000a', 'authenticated', 'authenticated', true),
+  ('b0000000-0000-0000-0000-00000000000b', 'authenticated', 'authenticated', true),
+  ('c0000000-0000-0000-0000-00000000000c', 'authenticated', 'authenticated', true),
+  ('d0000000-0000-0000-0000-00000000000d', 'authenticated', 'authenticated', true),
+  ('e0000000-0000-0000-0000-00000000000e', 'authenticated', 'authenticated', true);
+
+insert into public.profiles (id, display_name) values
+  ('a1000000-0000-0000-0000-00000000000a', 'Alice'),
+  ('b1000000-0000-0000-0000-00000000000b', 'Bob'),
+  ('c1000000-0000-0000-0000-00000000000c', 'Carol');
+
+insert into public.profile_sessions (auth_uid, profile_id) values
+  ('a0000000-0000-0000-0000-00000000000a', 'a1000000-0000-0000-0000-00000000000a'),
+  ('b0000000-0000-0000-0000-00000000000b', 'b1000000-0000-0000-0000-00000000000b'),
+  ('c0000000-0000-0000-0000-00000000000c', 'c1000000-0000-0000-0000-00000000000c');
+
+insert into public.groups (id, name, invite_token, created_by) values
+  ('aa000000-0000-0000-0000-0000000000aa', 'Group A', 'token-a', 'a1000000-0000-0000-0000-00000000000a'),
+  ('bb000000-0000-0000-0000-0000000000bb', 'Group B', 'token-b', 'c1000000-0000-0000-0000-00000000000c');
+
+insert into public.memberships (group_id, profile_id, role) values
+  ('aa000000-0000-0000-0000-0000000000aa', 'a1000000-0000-0000-0000-00000000000a', 'owner'),
+  ('aa000000-0000-0000-0000-0000000000aa', 'b1000000-0000-0000-0000-00000000000b', 'member'),
+  ('bb000000-0000-0000-0000-0000000000bb', 'c1000000-0000-0000-0000-00000000000c', 'owner');
+
+insert into public.invites (id, group_id, code, made_for, created_by, expires_at) values
+  ('1a000000-0000-0000-0000-000000000001', 'aa000000-0000-0000-0000-0000000000aa', 'AAAAAA', 'Ravi', 'a1000000-0000-0000-0000-00000000000a', now() + interval '48 hours'),
+  ('1b000000-0000-0000-0000-000000000001', 'bb000000-0000-0000-0000-0000000000bb', 'BBBBBB', 'Kiran', 'c1000000-0000-0000-0000-00000000000c', now() + interval '48 hours');
