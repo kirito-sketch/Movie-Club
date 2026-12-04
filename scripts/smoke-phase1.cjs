@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 const D = process.argv[2] || 'test-results/smoke';
 require('fs').mkdirSync(D, { recursive: true });
-const BASE = 'http://localhost:3000';
+const BASE = process.env.BASE || 'http://localhost:3000';
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] });
   const errors = [];

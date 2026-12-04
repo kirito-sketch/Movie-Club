@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 const D = process.argv[2] || 'test-results/smoke';
 require('fs').mkdirSync(D, { recursive: true });
-const BASE = 'http://localhost:3000';
+const BASE = process.env.BASE || 'http://localhost:3000';
 const G = '22222222-0000-4000-8000-000000000001';
 const EXE = process.env.CHROMIUM_PATH;
 

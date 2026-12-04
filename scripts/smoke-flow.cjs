@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const D = process.argv[2] || 'test-results/smoke-flow';
 require('fs').mkdirSync(D, { recursive: true });
-const BASE = 'http://localhost:3000';
+const BASE = process.env.BASE || 'http://localhost:3000';
 const G = '22222222-0000-4000-8000-000000000001';
 const W4 = '55555555-0000-4000-8000-000000000004';
 const DB = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
