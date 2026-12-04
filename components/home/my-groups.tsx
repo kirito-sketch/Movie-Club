@@ -47,7 +47,17 @@ function Welcome() {
   );
 }
 
-function MyGroups({ profileName, avatarPath, avatarPreset }: { profileName: string; avatarPath: string | null; avatarPreset: string | null }) {
+function MyGroups({
+  profileId,
+  profileName,
+  avatarPath,
+  avatarPreset,
+}: {
+  profileId: string;
+  profileName: string;
+  avatarPath: string | null;
+  avatarPreset: string | null;
+}) {
   const [groups, setGroups] = useState<GroupCard[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,13 +65,14 @@ function MyGroups({ profileName, avatarPath, avatarPreset }: { profileName: stri
     supabase()
       .from("memberships")
       .select("role, joined_at, group:groups(id, name, tagline, cover_path)")
+      .eq("profile_id", profileId)
       .eq("status", "active")
       .order("joined_at", { ascending: false })
       .then(({ data, error: err }) => {
         if (err) setError("Could not load your groups.");
         else setGroups((data as unknown as GroupCard[]).filter((g) => g.group));
       });
-  }, []);
+  }, [profileId]);
 
   return (
     <Screen wide>
@@ -129,6 +140,7 @@ export function HomeScreen() {
   if (session.status !== "ready") return <Welcome />;
   return (
     <MyGroups
+      profileId={session.profile.id}
       profileName={session.profile.display_name}
       avatarPath={session.profile.avatar_path}
       avatarPreset={session.profile.avatar_preset}

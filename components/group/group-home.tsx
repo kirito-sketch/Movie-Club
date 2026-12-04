@@ -29,7 +29,7 @@ export function GroupHome() {
   useEffect(() => {
     supabase()
       .from("memberships")
-      .select("profile:profiles(id, display_name, avatar_path, avatar_preset)")
+      .select("profile:profiles!memberships_profile_id_fkey(id, display_name, avatar_path, avatar_preset)")
       .eq("group_id", group.id)
       .eq("status", "active")
       .order("joined_at")

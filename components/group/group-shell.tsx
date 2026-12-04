@@ -46,12 +46,15 @@ function GroupSwitcher({ currentId, currentName }: { currentId: string; currentN
   const [open, setOpen] = useState(false);
   const [groups, setGroups] = useState<{ id: string; name: string }[]>([]);
   const ref = useRef<HTMLDivElement>(null);
+  const session = useSession();
+  const profileId = session.status === "ready" ? session.profile.id : null;
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !profileId) return;
     supabase()
       .from("memberships")
       .select("group:groups(id, name)")
+      .eq("profile_id", profileId)
       .eq("status", "active")
       .then(({ data }) =>
         setGroups(((data ?? []) as unknown as { group: { id: string; name: string } | null }[]).flatMap((r) => (r.group ? [r.group] : []))),
@@ -59,7 +62,7 @@ function GroupSwitcher({ currentId, currentName }: { currentId: string; currentN
     const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
     document.addEventListener("click", close);
     return () => document.removeEventListener("click", close);
-  }, [open]);
+  }, [open, profileId]);
 
   return (
     <div ref={ref} className="relative">

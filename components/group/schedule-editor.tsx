@@ -27,11 +27,14 @@ export function ScheduleEditor({
 }) {
   const id = useId();
   const zones = useMemo(() => {
+    let list: string[];
     try {
-      return Intl.supportedValuesOf("timeZone");
+      list = Intl.supportedValuesOf("timeZone");
     } catch {
-      return [timezone];
+      list = [];
     }
+    // Some browsers report "UTC" (or an alias) that the list leaves out: keep the saved zone selectable.
+    return list.includes(timezone) ? list : [timezone, ...list];
   }, [timezone]);
   const error = validateSchedule(value);
 

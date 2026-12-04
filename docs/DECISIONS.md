@@ -52,3 +52,13 @@ Ambiguities in `docs/PRD.md` and how they are resolved. Each entry: the question
 
 - **D31 (review) Fonts.** The brief named Fraunces or Newsreader. With the owner's references: DM Sans for UI (from theartofendcards.com), Newsreader for reading (closest free match to Canela on howtotalktowhitekidsaboutracism.com, which is a paid font), Grenze Gotisch for big display moments (close to the end cards title lettering, which is custom art, not a font). See `docs/DESIGN.md`.
 - **D32 (review) Trailer autoplay.** Muted, looped YouTube trailer on the film book's left page and Home's current book only; never in grids; off for reduced motion, Data Saver and (by default) mobile data. Keeps the PRD 11 load target.
+
+## Phase 1 build (4 Dec 2026)
+
+- **D33 Group pages are not "instant".** Group data loads in the browser once this device's session is known, so the `/g/...` segments export `instant = false` (Next.js 16 validation). The shell (rail, tabs) still shows at once.
+- **D34 Device and recovery codes are 8 characters** (personal invite codes stay 6). Device codes last 10 minutes; recovery codes last 24 hours. Both are stored hashed.
+- **D35 Attempt limits.** 5 wrong codes per device per hour and 20 per network per hour. Only wrong codes count; an expired or used code does not use up attempts.
+- **D36 No empty accounts.** The anonymous session made for a code check is deleted on the server if the code fails and nothing was attached to it (PRD 8.1).
+- **D37 Invite link says who sent it.** Links carry `?by=<name>` so the invite page can show "Asha invited you"; the personal code still names who it is for.
+- **D38 Last person leaves.** If the owner leaves and nobody is left, the group is soft-deleted. Otherwise ownership passes to the person they choose, else the longest-serving admin, else the longest-serving member.
+- **D39 Seed history.** `supabase/seed.sql` has a 4-member group, a second group for isolation checks, codes in every state and fixed device codes. Weeks, ratings and discussion history are added in Phases 3 and 4, when those tables exist.
