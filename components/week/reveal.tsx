@@ -2,6 +2,7 @@
 
 import { useReducedMotion } from "motion/react";
 import { motion } from "motion/react";
+import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/browser";
 import { GROUP_TITLE_COLUMNS, TITLE_COLUMNS, type GroupTitleRow, type TitleRow } from "@/lib/films";
@@ -14,6 +15,8 @@ import { ButtonLink, Splash } from "@/components/ui";
 import { Arrow, Circled, Note, Sparkle } from "@/components/ui/hand";
 import { StarRow } from "./stars";
 import { soundOn, tada, thunk } from "@/lib/sfx";
+import { discussionError, fetchMyCallout } from "@/lib/discussion";
+import { Composer } from "@/components/discussion/composer";
 
 const craftLabel = (k: string) => CRAFTS.find((c) => c.key === k)?.label.toLowerCase() ?? k;
 
@@ -211,7 +214,7 @@ function Sequence({
 
       {callouts ? (
         <section className="flex flex-col gap-4">
-          {myCallout ? <Callout weekId={week.id} c={myCallout} /> : null}
+          {myCallout ? <Callout weekId={week.id} titleId={title.id} runtime={title.runtime} c={myCallout} /> : null}
           {verdict.callouts.filter((c) => c.profile_id !== me).length ? (
             <div className="flex flex-col gap-2">
               <h2 className="font-display text-3xl uppercase">Called out</h2>
@@ -282,29 +285,76 @@ function Spread({ entries }: { entries: number[] }) {
   );
 }
 
-/** "You gave it 4.5 stars. The group says 2.5. Make your case." (8.11) */
-function Callout({ weekId, c }: { weekId: string; c: Verdict["callouts"][number] }) {
+/** "You gave it 4.5 stars. The group says 2.5. Make your case." (8.11): the answer posts as a take. */
+function Callout({ weekId, titleId, runtime, c }: { weekId: string; titleId: string; runtime: number | null; c: Verdict["callouts"][number] }) {
+  const groupId = useReadyGroup().group.id;
+  const session = useSession();
+  const me = session.status === "ready" ? session.profile.id : null;
+  const { list } = useMembers(groupId);
   const [gone, setGone] = useState(false);
+  const [answered, setAnswered] = useState<string | null>(null);
+  useEffect(() => {
+    if (!me) return;
+    let alive = true;
+    fetchMyCallout(weekId, me).then((x) => alive && x?.answered_take_id && setAnswered(x.answered_take_id));
+    return () => {
+      alive = false;
+    };
+  }, [weekId, me]);
   if (gone) return null;
   return (
-    <div className="flex flex-col items-start gap-3 rounded-3xl bg-sun p-6 text-[#1b1514] shadow-[6px_6px_0_#fbf6ea]">
+    <div
+      className="flex flex-col items-start gap-3 rounded-3xl bg-sun p-6 text-[#1b1514] shadow-[6px_6px_0_#fbf6ea]"
+      style={{ ["--color-text" as string]: "#1b1514", ["--color-muted" as string]: "rgb(27 21 20 / 0.7)" }}
+    >
       <p className="font-display text-[clamp(1.8rem,5vw,2.8rem)] uppercase leading-[0.95]">
         You gave it {stars(c.score)} stars. The group says {stars(Math.round(c.others_average * 2) / 2)}.
       </p>
       <p className="note text-3xl" style={{ color: "var(--color-marker)" }}>
-        make your case!
+        {answered ? "case made!" : "make your case!"}
       </p>
-      <p>Takes arrive with Discussion. For now, say it out loud at the next screening.</p>
-      <button
-        type="button"
-        className="link"
-        onClick={async () => {
-          setGone(true);
-          await supabase().rpc("dismiss_callout", { p_week: weekId });
-        }}
-      >
-        Not now
-      </button>
+      {answered ? (
+        <Link className="link" href={`/g/${groupId}/t/${titleId}/takes/${answered}`}>
+          See how the group answers
+        </Link>
+      ) : (
+        <>
+          <div className="w-full">
+            <Composer
+              kind="take"
+              groupId={groupId}
+              runtime={runtime}
+              cast={[]}
+              members={list}
+              me={me}
+              placeholder="Why you are right, in 200 characters"
+              submitLabel="Post my case"
+              onSubmit={async (r) => {
+                const { data, error } = await supabase().rpc("post_take", {
+                  p_week: weekId,
+                  p_body: r.body,
+                  p_at_seconds: r.atSeconds,
+                  p_attachments: r.attachments,
+                  p_callout: true,
+                });
+                if (error) return discussionError(error.message);
+                setAnswered(data as string);
+                return null;
+              }}
+            />
+          </div>
+          <button
+            type="button"
+            className="link"
+            onClick={async () => {
+              setGone(true);
+              await supabase().rpc("dismiss_callout", { p_week: weekId });
+            }}
+          >
+            Not now
+          </button>
+        </>
+      )}
     </div>
   );
 }

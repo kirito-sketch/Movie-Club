@@ -128,10 +128,12 @@ function Shell({ groupId, children }: { groupId: string; children: ReactNode }) 
 
   const current = TABS.find((t) => isActive(t.href));
   // The film book lays out its own two pages on the table.
-  const ownPages = pathname.startsWith(base + "/t/");
+  const thread = pathname.startsWith(base + "/t/") && pathname.includes("/takes/");
+  const ownPages = pathname.startsWith(base + "/t/") && !thread;
   // The reveal is the moment of the week: a dark blueprint page, chalk on blue.
   const reveal = pathname.startsWith(base + "/reveal/");
-  const paper = reveal ? "var(--color-blueprint)" : (current?.paper ?? "var(--color-cream)");
+  // A take's thread is the pink picture-book page.
+  const paper = reveal ? "var(--color-blueprint)" : thread ? "var(--color-blush)" : (current?.paper ?? "var(--color-cream)");
 
   return (
     <div className="flex min-h-full flex-1 lg:grid lg:grid-cols-[15.5rem_1fr]">

@@ -12,7 +12,8 @@
 -- A second group, "Office Film Club" (Ravi only), shows that groups never see each other.
 -- Wishlist films are below, then two revealed weeks (History) and this week, where the group
 -- is watching The Dark Knight: Kiran has rated it (sealed), Maya has watched it.
--- Discussion history arrives with Phase 4.
+-- Weeks 1 and 2 have takes, replies, reactions and Making Of links; Kiran has opened
+-- the discussion of The Dark Knight with one take (Kiran and Maya can see it once Maya rates).
 
 insert into public.profiles (id, display_name, avatar_preset, country) values
   ('11111111-0000-4000-8000-000000000001', 'Kiran', 'p01', 'IN'),
@@ -229,6 +230,113 @@ where w.group_id = '22222222-0000-4000-8000-000000000001';
 insert into public.activity (group_id, kind, payload, created_at)
 select group_id, 'week_revealed', jsonb_build_object('week_id', id, 'number', number, 'title_id', winner_title_id), revealed_at
 from public.weeks where status = 'revealed' and group_id = '22222222-0000-4000-8000-000000000001';
+
+-- ---------------------------------------------------------------------------------------------
+-- Discussion (Phase 4). K = Kiran ...1, R = Ravi ...2, M = Maya ...3, S = Sam ...4.
+-- ---------------------------------------------------------------------------------------------
+insert into public.takes (id, group_id, week_id, title_id, author_id, body, at_seconds, is_callout_answer, created_at) values
+  ('66666666-0000-4000-8000-000000000001', '22222222-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000001',
+   '33333333-0000-4000-8000-000000000550', '11111111-0000-4000-8000-000000000002',
+   'The twist is the least interesting thing about it.', 7920, false, now() - interval '15 days'),
+  ('66666666-0000-4000-8000-000000000002', '22222222-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000001',
+   '33333333-0000-4000-8000-000000000550', '11111111-0000-4000-8000-000000000003',
+   'It is a film that wants you to know how clever it is, every single minute.', null, true, now() - interval '15 days' + interval '2 hours'),
+  ('66666666-0000-4000-8000-000000000003', '22222222-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000001',
+   '33333333-0000-4000-8000-000000000550', '11111111-0000-4000-8000-000000000001',
+   'Helena Bonham Carter steals every scene she is in.', 1500, false, now() - interval '14 days'),
+  ('66666666-0000-4000-8000-000000000004', '22222222-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000002',
+   '33333333-0000-4000-8000-000000496243', '11111111-0000-4000-8000-000000000001',
+   'The peach montage is the best edited sequence of the decade.', 2700, false, now() - interval '8 days'),
+  ('66666666-0000-4000-8000-000000000005', '22222222-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000002',
+   '33333333-0000-4000-8000-000000496243', '11111111-0000-4000-8000-000000000004',
+   'The second half is better than the first.', 4800, false, now() - interval '7 days'),
+  ('66666666-0000-4000-8000-000000000006', '22222222-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000003',
+   '33333333-0000-4000-8000-000000000155', '11111111-0000-4000-8000-000000000001',
+   'The pencil trick is the scariest scene in any superhero film.', 1100, false, now() - interval '1 day');
+update public.callouts set answered_take_id = '66666666-0000-4000-8000-000000000002'
+where week_id = '55555555-0000-4000-8000-000000000001' and profile_id = '11111111-0000-4000-8000-000000000003';
+
+-- Slider answers: (take, member, step, reason)
+insert into public.take_responses (take_id, profile_id, group_id, week_id, step, reason, updated_at)
+select t.id, ('11111111-0000-4000-8000-00000000000' || x.who)::uuid, t.group_id, t.week_id, x.step, x.reason, t.created_at + interval '3 hours'
+from (values
+  (1, 1, 1, 'The IKEA bit is the real film.'),
+  (1, 3, 2, null),
+  (1, 4, -1, 'The twist is the whole point. Everything is built for it.'),
+  (2, 2, -2, 'Clever is allowed!'),
+  (2, 1, -1, null),
+  (2, 4, 1, 'Fair. It does wink a lot.'),
+  (3, 2, 2, 'Every single one.'),
+  (3, 3, 1, null),
+  (3, 4, 0, null),
+  (4, 2, 2, null),
+  (4, 3, 2, 'And the music under it.'),
+  (4, 4, 1, null),
+  (5, 1, -1, 'The first half is a perfect heist film.'),
+  (5, 2, 1, 'Once the basement opens, it is a different film.'),
+  (5, 3, -2, 'First half. Not close.')
+) as x(take_n, who, step, reason)
+join public.takes t on t.id = ('66666666-0000-4000-8000-00000000000' || x.take_n)::uuid;
+
+insert into public.replies (id, group_id, week_id, take_id, parent_id, quoted_reply_id, depth, author_id, body, mentions, at_seconds, created_at) values
+  ('77777777-0000-4000-8000-000000000001', '22222222-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000001',
+   '66666666-0000-4000-8000-000000000001', null, null, 0, '11111111-0000-4000-8000-000000000004',
+   'Disagree. Rewatching it knowing the twist is a completely different film.', '{}', 7920, now() - interval '15 days' + interval '4 hours'),
+  ('77777777-0000-4000-8000-000000000002', '22222222-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000001',
+   '66666666-0000-4000-8000-000000000001', '77777777-0000-4000-8000-000000000001', null, 1, '11111111-0000-4000-8000-000000000002',
+   '@Sam different, yes. Better? Not sure.', array['11111111-0000-4000-8000-000000000004']::uuid[], null, now() - interval '15 days' + interval '5 hours'),
+  ('77777777-0000-4000-8000-000000000003', '22222222-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000001',
+   '66666666-0000-4000-8000-000000000001', '77777777-0000-4000-8000-000000000002', null, 2, '11111111-0000-4000-8000-000000000004',
+   'Better. Watch Norton in the car park scene again.', '{}', 7860, now() - interval '15 days' + interval '6 hours'),
+  ('77777777-0000-4000-8000-000000000004', '22222222-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000001',
+   '66666666-0000-4000-8000-000000000001', null, null, 0, '11111111-0000-4000-8000-000000000001',
+   'The performance holds it together either way.', '{}', null, now() - interval '14 days'),
+  ('77777777-0000-4000-8000-000000000005', '22222222-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000002',
+   '66666666-0000-4000-8000-000000000005', null, null, 0, '11111111-0000-4000-8000-000000000003',
+   'The basement reveal is where it stops being fun, and that is the point. @Ravi agrees with me, he just does not know it.',
+   array['11111111-0000-4000-8000-000000000002']::uuid[], 4500, now() - interval '6 days');
+insert into public.attachments (group_id, week_id, reply_id, kind, payload) values
+  ('22222222-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000001', '77777777-0000-4000-8000-000000000004',
+   'person', '{"name": "Edward Norton", "character": "The Narrator", "profilePath": null}');
+
+insert into public.reactions (profile_id, target_type, target_id, group_id, week_id, emoji)
+select ('11111111-0000-4000-8000-00000000000' || x.who)::uuid, x.kind, x.target::uuid, '22222222-0000-4000-8000-000000000001', x.week::uuid, x.emoji
+from (values
+  (1, 'take', '66666666-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000001', '🔥'),
+  (3, 'take', '66666666-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000001', '🔥'),
+  (4, 'take', '66666666-0000-4000-8000-000000000002', '55555555-0000-4000-8000-000000000001', '😂'),
+  (2, 'take', '66666666-0000-4000-8000-000000000004', '55555555-0000-4000-8000-000000000002', '❤️'),
+  (3, 'take', '66666666-0000-4000-8000-000000000004', '55555555-0000-4000-8000-000000000002', '🍿'),
+  (2, 'reply', '77777777-0000-4000-8000-000000000003', '55555555-0000-4000-8000-000000000001', '👍')
+) as x(who, kind, target, week, emoji);
+
+-- Sam's change of mind on Fight Club (4 to 3.5) was Maya's doing: one persuasion point.
+insert into public.persuasion_credits (group_id, week_id, mind_change_id, profile_id, credited_profile_id, take_id)
+select group_id, week_id, id, profile_id, '11111111-0000-4000-8000-000000000003', '66666666-0000-4000-8000-000000000002'
+from public.mind_changes where week_id = '55555555-0000-4000-8000-000000000001' and profile_id = '11111111-0000-4000-8000-000000000004';
+
+-- Making Of links. Previews are what the unfurl route would have stored.
+insert into public.links (id, group_id, title_id, url, normalized_url, tag, note, contains_spoilers, preview, shared_by, pinned_at, created_at) values
+  ('88888888-0000-4000-8000-000000000001', '22222222-0000-4000-8000-000000000001', '33333333-0000-4000-8000-000000496243',
+   'https://www.youtube.com/watch?v=PhPROyE0OaM', 'https://youtube.com/watch?v=PhPROyE0OaM', 'interview',
+   'Bong Joon-ho on staircases. Watch after, not before.', true,
+   '{"site": "YouTube", "title": "Bong Joon Ho breaks down the Parasite house", "image": "https://i.ytimg.com/vi/PhPROyE0OaM/hqdefault.jpg"}',
+   '11111111-0000-4000-8000-000000000002', null, now() - interval '9 days'),
+  ('88888888-0000-4000-8000-000000000002', '22222222-0000-4000-8000-000000000001', '33333333-0000-4000-8000-000000496243',
+   'https://example.com/parasite-set-design', 'https://example.com/parasite-set-design', 'bts',
+   'The whole house was a set. All of it.', false,
+   '{"site": "example.com", "title": "How the Parasite house was built from nothing"}',
+   '11111111-0000-4000-8000-000000000003', now() - interval '8 days', now() - interval '9 days' + interval '1 hour'),
+  ('88888888-0000-4000-8000-000000000003', '22222222-0000-4000-8000-000000000001', '33333333-0000-4000-8000-000000000550',
+   'https://example.com/fight-club-ikea', 'https://example.com/fight-club-ikea', 'trivia',
+   null, false, '{"site": "example.com", "title": "Every hidden Tyler frame, found"}',
+   '11111111-0000-4000-8000-000000000001', null, now() - interval '16 days');
+insert into public.link_sharers (link_id, profile_id, group_id) values
+  ('88888888-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000004', '22222222-0000-4000-8000-000000000001');
+insert into public.link_likes (link_id, profile_id, group_id) values
+  ('88888888-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', '22222222-0000-4000-8000-000000000001'),
+  ('88888888-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000003', '22222222-0000-4000-8000-000000000001'),
+  ('88888888-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', '22222222-0000-4000-8000-000000000001');
 
 -- Office Film Club stays paused, so the clock leaves it alone in the demo.
 update public.groups set paused = true where id = '22222222-0000-4000-8000-000000000002';

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { use, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { supabase } from "@/lib/supabase/browser";
@@ -10,12 +11,14 @@ import { findOnWishlist, setMeToo, type WishlistEntry } from "@/lib/wishlist";
 import { useSession } from "@/components/session/session-provider";
 import { useReadyGroup } from "@/components/group/group-context";
 import { Button, Notice, Splash } from "@/components/ui";
-import { Arrow, Circled, Note, Scribble } from "@/components/ui/hand";
+import { Arrow, Circled, Note } from "@/components/ui/hand";
 import { pageTint } from "@/lib/color";
 import { CastRow, KeyCrew, SampleDataNote, TrailerOverlay, useCountryName, WhereToWatch } from "./film-bits";
 import { BookCover, TmdbImg } from "./poster";
 import { CoverChooser } from "./cover-chooser";
 import { BookVerdict } from "@/components/week/book-verdict";
+import { DiscussionTab } from "@/components/discussion/discussion-tab";
+import { MakingOf } from "@/components/discussion/making-of";
 
 type Loaded = {
   title: TitleRow;
@@ -297,16 +300,6 @@ function People({ details }: { details: MovieDetails | null }) {
   );
 }
 
-function Shell({ heading, body }: { heading: string; body: string }) {
-  return (
-    <div className="flex flex-col gap-3 rounded-3xl border-2 border-dashed border-text/40 p-8">
-      <p className="font-display text-4xl uppercase leading-none">{heading}</p>
-      <Scribble className="w-48 text-marker" />
-      <p className="max-w-md text-lg">{body}</p>
-    </div>
-  );
-}
-
 function RightPage({
   data,
   details,
@@ -355,9 +348,9 @@ function RightPage({
         {tab === "verdict" ? (
           <BookVerdict groupId={groupId} titleId={data.title.id} title={data.title.title} />
         ) : tab === "discussion" ? (
-          <Shell heading="Coming soon" body="Takes, replies and the film timeline open here after you rate it, or at the reveal." />
+          <DiscussionTab groupId={groupId} title={data.title} cast={details?.cast ?? []} />
         ) : tab === "making-of" ? (
-          <Shell heading="Coming soon" body="Interviews, video essays and behind-the-scenes links shared by the group will collect here." />
+          <MakingOf groupId={groupId} title={data.title} />
         ) : (
           <People details={details} />
         )}
@@ -376,8 +369,11 @@ export function FilmBook({ params }: { params: Promise<{ titleId: string }> }) {
   const [data, setData] = useState<Loaded | null | undefined>(undefined);
   const [details, setDetails] = useState<MovieDetails | null>(null);
   const [wish, setWish] = useState<WishlistEntry | null | undefined>(undefined);
-  const [page, setPage] = useState<"left" | "right">("left");
-  const [tab, setTab] = useState<Tab>("verdict");
+  // ?tab=discussion (back from a take's thread) opens straight onto that tab.
+  const asked = useSearchParams().get("tab");
+  const askedTab = TABS.find((t) => t.id === asked)?.id ?? null;
+  const [page, setPage] = useState<"left" | "right">(askedTab ? "right" : "left");
+  const [tab, setTab] = useState<Tab>(askedTab ?? "verdict");
   const [choosing, setChoosing] = useState(false);
   const [opening, setOpening] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
