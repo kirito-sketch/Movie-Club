@@ -1,5 +1,6 @@
 // Smoke run of the main flow: recommend a film you've seen (with stars) or want to see,
 // take turns to choose, watch whenever, rate any time, then the Discussion and the book.
+// Home shows the recommendations; the chooser taps Choose this on a card.
 // Run against `npm run dev` after `npx supabase db reset`. Usage: node scripts/smoke-flow.cjs [dir]
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
@@ -18,6 +19,7 @@ async function main() {
   async function person(code, viewport = { width: 1360, height: 900 }) {
     const ctx = await browser.newContext({ viewport, reducedMotion: 'no-preference' });
     const p = await ctx.newPage();
+    p.on('dialog', (d) => d.accept());
     p.on('pageerror', (e) => errors.push(`${code}: ${e.message}`));
     p.on('console', (m) => m.type() === 'error' && !IGNORE.test(m.text()) && errors.push(`${code}: ${m.text().slice(0, 300)}`));
     await p.goto(BASE + '/device');
@@ -30,7 +32,7 @@ async function main() {
 
   // Kiran: not their turn. Recommend a film they've seen, with stars and thoughts.
   const kiran = await person('SEEDKRAN');
-  await kiran.getByRole('heading', { name: "It's Sam's turn to choose" }).waitFor({ timeout: 20000 });
+  await kiran.getByRole('heading', { name: /Sam is choosing this week/ }).waitFor({ timeout: 20000 });
   await kiran.waitForTimeout(600);
   await kiran.screenshot({ path: `${D}/01-home-sams-turn.png`, fullPage: true });
   await kiran.goto(`${BASE}/g/${G}/wishlist`);
@@ -52,12 +54,10 @@ async function main() {
 
   // Sam (phone): their turn. Choose Interstellar from the Recommendations.
   const sam = await person('SEEDSAM2', { width: 390, height: 844 });
-  await sam.getByRole('heading', { name: 'Your turn to choose!' }).waitFor({ timeout: 20000 });
+  await sam.getByRole('heading', { name: /Your turn to choose/ }).waitFor({ timeout: 20000 });
+  await sam.getByRole('listitem').filter({ hasText: 'Interstellar' }).getByRole('button', { name: 'Choose this' }).waitFor({ timeout: 20000 });
   await sam.screenshot({ path: `${D}/04-mobile-your-turn.png`, fullPage: true });
-  await sam.getByRole('button', { name: 'Choose the film', exact: true }).click();
-  await sam.getByRole('radio', { name: /Interstellar/ }).click();
-  await sam.screenshot({ path: `${D}/05-mobile-choose.png` });
-  await sam.getByRole('button', { name: 'Choose Interstellar', exact: true }).click();
+  await sam.getByRole('listitem').filter({ hasText: 'Interstellar' }).getByRole('button', { name: 'Choose this' }).click();
   await sam.getByText('Now watching').waitFor({ timeout: 15000 });
   if (sql(`select status from weeks where id = '${W4}'`) !== 'watching') throw new Error('week 4 not watching');
   await sam.waitForTimeout(600);

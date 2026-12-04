@@ -2,45 +2,121 @@
 
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { publicUrl } from "@/lib/supabase/browser";
-import { catchUp, fetchCurrentWeek, useLoader, useMembers, type Week } from "@/lib/week";
-import { useSession } from "@/components/session/session-provider";
-import { ThisWeek } from "@/components/week/this-week";
-import { StillOpen } from "@/components/week/still-open";
+import { supabase } from "@/lib/supabase/browser";
+import { useRecommendations } from "@/lib/wishlist";
+import {
+  catchUp,
+  fetchCurrentWeek,
+  fetchGroupWatched,
+  fetchProgress,
+  useLoader,
+  useMembers,
+  weekError,
+  type Member,
+  type Week,
+} from "@/lib/week";
 import { formatLocal, nextWeekStart } from "@/lib/time";
 import { describeTime } from "@/lib/schedule";
-import { Avatar } from "@/components/avatar/avatar";
+import { useSession } from "@/components/session/session-provider";
+import { RatingsSoFar, WatchingHero } from "@/components/week/this-week";
+import { StillOpen } from "@/components/week/still-open";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
-import { ButtonLink } from "@/components/ui";
-import { Arrow, Circled, Note, Sparkle } from "@/components/ui/hand";
+import { Notice } from "@/components/ui";
 import { Activity } from "./activity";
-import { useReadyGroup } from "./group-context";
+import { HomeBoard, UpNextShelf } from "./home-board";
+import { HomeHeader } from "./home-header";
+import { useReadyGroup, type Group, type Role } from "./group-context";
 
-const PHASES = ["Recommend", "Choose", "Watch", "Rate"];
+/** Pass the turn on, or skip the week: small text links under the grid (D78). */
+function TurnLinks({
+  week,
+  mine,
+  admin,
+  chooserName,
+  onChanged,
+}: {
+  week: Week;
+  mine: boolean;
+  admin: boolean;
+  chooserName: string;
+  onChanged: () => void;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!mine && !admin) return null;
 
-/** Which of the four steps is circled on the cover (D76). */
-function phaseIndex(week: Week | null | undefined): number {
-  if (!week) return 0;
-  return { choosing: 1, watching: 2, skipped: 0 }[week.status];
+  async function act(fn: string, question: string) {
+    if (!window.confirm(question)) return;
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase().rpc(fn, { p_week: week.id });
+    setBusy(false);
+    if (err) return setError(weekError(err.message));
+    onChanged();
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <button
+          type="button"
+          className="link text-muted"
+          disabled={busy}
+          onClick={() => act("pass_turn", mine ? "Pass your turn to the next person?" : `Pass ${chooserName}'s turn to the next person?`)}
+        >
+          {mine ? "Pass to the next person" : `Pass ${chooserName}'s turn on`}
+        </button>
+        {admin ? (
+          <button
+            type="button"
+            className="link text-muted"
+            disabled={busy}
+            onClick={() => act("admin_skip_week", `Skip week ${week.number}? No film this week.`)}
+          >
+            Skip this week (admins)
+          </button>
+        ) : null}
+      </div>
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+    </div>
+  );
+}
+
+function headline(group: Group, week: Week | null, me: string, members: Map<string, Member>, nextStart: Date | null) {
+  if (!week) {
+    if (group.paused) return "The group is paused";
+    return `Week 1 starts ${nextStart ? formatLocal(nextStart) : "soon"}`;
+  }
+  if (week.status === "choosing") {
+    if (week.chooser_id === me) return `Week ${week.number} · Your turn to choose`;
+    const name = week.chooser_id ? (members.get(week.chooser_id)?.display_name ?? "Someone") : "Someone";
+    return `Week ${week.number} · ${name} is choosing this week`;
+  }
+  if (week.status === "watching") return `Week ${week.number} · Now watching`;
+  return `Week ${week.number} was skipped`;
 }
 
 /**
- * Group home (7.5, D78): the group's cover, then this week: whose turn it is to choose, or
- * the film everyone is watching. Earlier films you have not seen stay open below it.
+ * Group home (7.5, D85): about this week. A compact header, then either the
+ * recommendations to choose from (while choosing) or the film everyone is watching with
+ * ratings so far and the next recommendations. "Lately" sits in a narrow side column.
  */
 export function GroupHome() {
   const { group, role } = useReadyGroup();
   const session = useSession();
   const me = session.status === "ready" ? session.profile : null;
   const welcome = useSearchParams().get("welcome") === "1";
-  const { members: byId, list: memberList } = useMembers(group.id);
-  const members = memberList.map((profile) => ({ profile }));
-  const [nextStart] = useState(() =>
-    nextWeekStart(new Date(), group.week_start_dow, group.week_start_time, group.timezone),
-  );
+  const { members, list } = useMembers(group.id);
+  const recs = useRecommendations(group.id);
+  const [nextStart] = useState(() => nextWeekStart(new Date(), group.week_start_dow, group.week_start_time, group.timezone));
+
   // Start the week if it is due before reading it, so nobody waits for the clock.
   const [week, reloadWeek] = useLoader(useCallback(() => catchUp(group.id).then(() => fetchCurrentWeek(group.id)), [group.id]));
-  const current = phaseIndex(week);
+  const [watched, reloadWatched] = useLoader(useCallback(() => fetchGroupWatched(group.id), [group.id]));
+  const filmId = week?.status === "watching" ? week.winner_title_id : null;
+  const [progress, reloadProgress] = useLoader(
+    useCallback(async () => (filmId ? fetchProgress(group.id, filmId) : []), [group.id, filmId]),
+  );
 
   // The clock moves weeks along on the server: look again when the tab comes back, and each minute.
   useEffect(() => {
@@ -53,93 +129,90 @@ export function GroupHome() {
     };
   }, [reloadWeek]);
 
-  const cover = publicUrl("group-covers", group.cover_path);
+  if (!me || week === undefined) {
+    return <main className="min-h-[60dvh]" aria-busy="true" />;
+  }
+
+  const admin = role !== "member";
+  const mine = week?.status === "choosing" && week.chooser_id === me.id;
+  const chooserName = week?.chooser_id ? (members.get(week.chooser_id)?.display_name ?? "the chooser") : "the chooser";
+  const country = me.country ?? "IN";
+  const board = (
+    <HomeBoard
+      mode={mine ? "choose" : "browse"}
+      group={group}
+      role={role as Role}
+      me={me.id}
+      country={country}
+      week={week}
+      members={members}
+      items={recs.items}
+      watched={watched ?? new Set()}
+      onChosen={(titleId) => {
+        recs.setItems((l) => (l ?? []).filter((x) => x.title.id !== titleId));
+        reloadWeek();
+        reloadWatched();
+      }}
+      onRecommended={(entry) => recs.setItems((l) => [entry, ...(l ?? []).filter((x) => x.id !== entry.id)])}
+    />
+  );
 
   return (
     <main className="flex flex-col">
-      {/* The cover: the group's name in marker, a note in the margin, the week's five steps circled. */}
-      <section className="relative flex flex-col gap-4 overflow-hidden px-6 pb-8 pt-10 sm:px-10 lg:pt-12">
-        {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element -- group cover from Storage
-          <img src={cover} alt="" className="absolute inset-0 size-full object-cover opacity-25 mix-blend-multiply" />
-        ) : null}
-        <p className="label relative">
-          {week ? `Week ${week.number}` : "Before week 1"} · {group.paused ? "Paused" : "One film a week"}
-        </p>
-        <h1 className="relative font-display text-[clamp(3.2rem,11vw,7.5rem)] uppercase leading-[0.86] tracking-tight [text-wrap:balance]">
-          {group.name}
-        </h1>
-        {group.tagline ? (
-          <Note tilt={-2} className="relative flex items-center gap-2 text-3xl">
-            <Arrow dir="up" className="w-8 text-marker" />
-            {group.tagline}
-          </Note>
-        ) : null}
-        <ol className="relative mt-3 flex flex-wrap items-center gap-x-1 gap-y-3 font-hand text-2xl font-semibold" aria-label="Every week">
-          {PHASES.map((p, i) => (
-            <li key={p} className="flex items-center gap-1">
-              {i === current ? <Circled>{p}</Circled> : <span className="px-1">{p}</span>}
-              {i < PHASES.length - 1 ? <Arrow dir="right" className="w-7 opacity-60" /> : null}
-            </li>
-          ))}
-        </ol>
-        <Sparkle className="absolute right-10 top-10 size-7 opacity-60" />
-        <Sparkle className="absolute right-28 top-28 size-4 opacity-50" />
-      </section>
+      <HomeHeader
+        group={group}
+        week={week}
+        title={headline(group, week, me.id, members, nextStart)}
+        members={list}
+        progress={progress ?? []}
+        me={me.id}
+      />
 
-      <div className="grid gap-10 border-t-2 border-text/80 px-6 py-8 sm:px-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-8">
+      <div className="grid gap-10 px-5 py-7 sm:px-10 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-12">
+        <div className="flex min-w-0 flex-col gap-10">
           {welcome ? <InstallPrompt firstTime /> : <InstallPrompt />}
 
-          {week === undefined || !me ? null : week ? (
-            <ThisWeek
-              key={`${week.id}-${week.status}`}
-              week={week}
-              group={group}
-              role={role}
-              me={me.id}
-              country={me.country ?? "IN"}
-              members={byId}
-              onChanged={reloadWeek}
-            />
+          {week?.status === "watching" && week.winner_title_id ? (
+            <>
+              <WatchingHero
+                key={week.id}
+                week={week}
+                me={me.id}
+                members={members}
+                onChanged={() => {
+                  reloadProgress();
+                  reloadWatched();
+                }}
+              />
+              <RatingsSoFar groupId={group.id} titleId={week.winner_title_id} progress={progress ?? []} members={members} me={me.id} />
+              <UpNextShelf groupId={group.id} me={me.id} items={recs.items} />
+            </>
+          ) : week?.status === "choosing" ? (
+            <>
+              {board}
+              <TurnLinks week={week} mine={mine} admin={admin} chooserName={chooserName} onChanged={reloadWeek} />
+            </>
           ) : (
-          <section className="flex flex-col gap-3">
-            <h2 className="font-heavy text-[clamp(1.6rem,4vw,2.4rem)] uppercase leading-[0.95]">
-              {group.paused ? "The group is paused" : `Week 1 starts ${nextStart ? formatLocal(nextStart) : "soon"}`}
-            </h2>
-            <p className="max-w-prose text-lg leading-relaxed">
-              Each {describeTime(group.week_start_dow, group.week_start_time)} ({group.timezone.replaceAll("_", " ")} time) it is
-              someone&rsquo;s turn to choose the film. Until then, recommend films you have loved or want to see.
-            </p>
-            <div className="mt-2 flex items-center gap-3">
-              <ButtonLink href={`/g/${group.id}/wishlist`} variant="primary">
-                Recommend a film
-              </ButtonLink>
-              <Note tilt={-6} className="hidden text-2xl sm:block">
-                start here!
-              </Note>
-            </div>
-          </section>
+            <>
+              <p className="max-w-prose text-lg leading-relaxed">
+                {week?.status === "skipped"
+                  ? week.skip_reason === "admin"
+                    ? "An admin skipped this week. "
+                    : "Nobody chose a film in time. "
+                  : ""}
+                Each {describeTime(group.week_start_dow, group.week_start_time)} ({group.timezone.replaceAll("_", " ")} time) a new
+                week starts and it is the next person&rsquo;s turn to choose.
+              </p>
+              {board}
+            </>
           )}
 
           <StillOpen groupId={group.id} currentWeekId={week?.id ?? null} />
-
-          <section className="flex flex-col gap-4">
-            <h2 className="font-display text-3xl uppercase leading-none">
-              Members <span className="font-hand text-3xl normal-case">({members.length})</span>
-            </h2>
-            <ul className="flex flex-wrap gap-5">
-              {members.map(({ profile }) => (
-                <li key={profile.id} className="flex flex-col items-center gap-1 font-hand text-xl font-semibold">
-                  <Avatar name={profile.display_name} path={profile.avatar_path} preset={profile.avatar_preset} size={56} />
-                  {profile.display_name}
-                </li>
-              ))}
-            </ul>
-          </section>
         </div>
 
-        <Activity groupId={group.id} />
+        <aside className="min-w-0 lg:border-l-2 lg:border-dashed lg:border-text/30 lg:pl-8">
+          <Activity groupId={group.id} />
+        </aside>
       </div>
     </main>
   );

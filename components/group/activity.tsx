@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/browser";
-import { TmdbImg } from "@/components/film/poster";
 import { useSession } from "@/components/session/session-provider";
 
 type Line = {
@@ -14,7 +13,7 @@ type Line = {
   actor: { id: string; display_name: string } | null;
 };
 
-type TitleBit = { id: string; title: string; year: number | null; poster_path: string | null };
+type TitleBit = { id: string; title: string };
 
 function ago(iso: string) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -24,7 +23,7 @@ function ago(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
-/** What the group has been doing, newest first (7.7 step 3). Never shows sealed data. */
+/** What the group has been doing, newest first (7.7 step 3). */
 export function Activity({ groupId }: { groupId: string }) {
   const session = useSession();
   const myId = session.status === "ready" ? session.profile.id : null;
@@ -43,7 +42,7 @@ export function Activity({ groupId }: { groupId: string }) {
       const rows = (data ?? []) as unknown as Line[];
       const ids = [...new Set(rows.map((r) => r.payload.title_id))];
       const { data: films } = ids.length
-        ? await db.from("titles").select("id, title, year, poster_path").in("id", ids)
+        ? await db.from("titles").select("id, title").in("id", ids)
         : { data: [] };
       const byId = new Map(((films ?? []) as TitleBit[]).map((f) => [f.id, f]));
       if (alive) setLines(rows.map((r) => ({ ...r, film: byId.get(r.payload.title_id) ?? null })));
@@ -54,33 +53,27 @@ export function Activity({ groupId }: { groupId: string }) {
   }, [groupId]);
 
   if (!lines || lines.length === 0) return null;
+  // A narrow, text-only column (D85): the posters and pitches are on the cards already.
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="font-display text-3xl uppercase leading-none">Lately</h2>
+    <section className="flex flex-col gap-3" aria-labelledby="lately">
+      <h2 id="lately" className="font-display text-2xl uppercase leading-none">
+        Lately
+      </h2>
       <ul className="flex flex-col divide-y-2 divide-dashed divide-line">
         {lines.map((l) =>
           l.film ? (
             <li key={l.id}>
-              <Link
-                href={`/g/${groupId}/t/${l.film.id}`}
-                className="group flex items-center gap-4 py-3"
-              >
-                <TmdbImg path={l.film.poster_path} size="w92" alt="" className="aspect-[2/3] w-12 shrink-0 rounded-md shadow-[3px_3px_0_rgb(0_0_0/0.25)] transition group-hover:-rotate-3" fallbackTitle={l.film.title.slice(0, 1)} />
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-lg leading-snug">
-                    {l.kind === "wishlist_add" ? (
-                      <>{l.actor ? (l.actor.id === myId ? "You" : l.actor.display_name) : "A former member"} recommended </>
-                    ) : l.kind === "week_winner" ? (
-                      <>{l.actor ? (l.actor.id === myId ? "You" : l.actor.display_name) : "Someone"} chose </>
-                    ) : (
-                      <>Week {l.payload.number}&rsquo;s ratings are out for </>
-                    )}
-                    <span className="font-semibold underline decoration-2 underline-offset-4 group-hover:decoration-marker">{l.film.title}</span>
-                    {l.kind === "week_winner" ? <span> for week {l.payload.number}</span> : null}
-                    <span className="text-muted"> · {ago(l.created_at)}</span>
-                  </span>
-                  {l.payload.pitch ? <span className="note truncate text-xl">&ldquo;{l.payload.pitch}&rdquo;</span> : null}
-                </span>
+              <Link href={`/g/${groupId}/t/${l.film.id}`} className="group block py-2.5 leading-snug">
+                {l.kind === "wishlist_add" ? (
+                  <>{l.actor ? (l.actor.id === myId ? "You" : l.actor.display_name) : "A former member"} recommended </>
+                ) : l.kind === "week_winner" ? (
+                  <>{l.actor ? (l.actor.id === myId ? "You" : l.actor.display_name) : "Someone"} chose </>
+                ) : (
+                  <>Week {l.payload.number}&rsquo;s ratings are out for </>
+                )}
+                <span className="font-semibold underline decoration-2 underline-offset-4 group-hover:decoration-marker">{l.film.title}</span>
+                {l.kind === "week_winner" ? <span> for week {l.payload.number}</span> : null}
+                <span className="block text-sm text-muted">{ago(l.created_at)}</span>
               </Link>
             </li>
           ) : null,
