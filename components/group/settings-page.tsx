@@ -144,7 +144,7 @@ export function SettingsPage() {
           <select
             value={expiry}
             onChange={(e) => setExpiry(Number(e.target.value))}
-            className="tap max-w-xs rounded-lg border border-line bg-surface px-3"
+            className="tap max-w-xs rounded-xl border-[2.5px] border-[#1b1514] bg-raised px-3 font-semibold text-[#1b1514]"
           >
             <option value={24}>24 hours</option>
             <option value={48}>48 hours</option>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/browser";
 import { useSession } from "@/components/session/session-provider";
 import { Avatar } from "@/components/avatar/avatar";
@@ -47,6 +47,15 @@ function recoveryStatus(r: RecoveryRow) {
   if (new Date(r.expires_at).getTime() <= Date.now()) return "Expired";
   if (r.needs_approval && !r.approved_at) return "Waiting for a second admin";
   return "Ready";
+}
+
+/** Scrolls itself into view once, when it first appears. */
+function ScrollHere() {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, []);
+  return <span ref={ref} aria-hidden />;
 }
 
 /** Members, personal codes, recovery codes and the block list (PRD 7.17, 8.2, 7.2). */
@@ -246,7 +255,9 @@ export function MembersPage() {
       </ul>
 
       {newCode ? (
-        <Panel className="flex flex-col gap-2 border-[2.5px] border-[#1b1514] bg-sun shadow-[5px_5px_0_#1b1514]">
+        <Panel className="flex scroll-mt-20 flex-col gap-2 border-[2.5px] border-[#1b1514] bg-sun shadow-[5px_5px_0_#1b1514]">
+          {/* The button that made it may be far up the list: bring the code into view. */}
+          <ScrollHere key={newCode.code} />
           <p className="label text-text">Recovery code for {newCode.name}</p>
           <p className="font-mono text-3xl tracking-[0.3em]">{newCode.code}</p>
           <p className="text-sm text-muted">
@@ -354,7 +365,7 @@ export function MembersPage() {
           </label>
         ) : null}
         <p className="max-w-prose text-lg leading-snug">
-          Your star ratings stay yours. Your reviews and posts stay in the group under your name, marked &ldquo;left the
+          Your star ratings stay yours. Your thoughts and posts stay in the group under your name, marked &ldquo;left the
           group&rdquo;.
         </p>
         <div>
@@ -364,7 +375,9 @@ export function MembersPage() {
               const ok = await run(
                 "leave_group",
                 { p_group: group.id, p_next_owner: nextOwner || null },
-                `Leave ${group.name}?`,
+                active.length === 1
+                  ? `Leave ${group.name}? You're the only member, so the group will be deleted.`
+                  : `Leave ${group.name}?`,
               );
               if (ok) router.replace("/");
             }}

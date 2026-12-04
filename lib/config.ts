@@ -1,6 +1,6 @@
 /** Product-wide constants. The product name lives here and nowhere else. */
 export const APP_NAME = "Movie Club";
-export const APP_TAGLINE = "Pick a film, watch it, rate it in secret, then talk.";
+export const APP_TAGLINE = "Recommend films, take turns to choose, watch, then rate and talk.";
 
 /** Default country for streaming data and certificates (PRD 8.18). */
 export const DEFAULT_COUNTRY = "IN";

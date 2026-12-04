@@ -124,7 +124,10 @@ function Shell({ groupId, children }: { groupId: string; children: ReactNode }) 
   const isActive = (href: string) =>
     href === ""
       ? pathname === base
-      : pathname.startsWith(base + href) || (href === "/wishlist" && pathname.startsWith(base + "/t/"));
+      : pathname.startsWith(base + href) ||
+        (href === "/wishlist" && pathname.startsWith(base + "/t/")) ||
+        // Settings are reached from Members.
+        (href === "/members" && pathname.startsWith(base + "/settings"));
 
   const current = TABS.find((t) => isActive(t.href));
   // The film book lays out its own two pages on the table.

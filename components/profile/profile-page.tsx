@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { supabase } from "@/lib/supabase/browser";
+import { publicUrl, supabase } from "@/lib/supabase/browser";
 import { useSession } from "@/components/session/session-provider";
 import { Avatar } from "@/components/avatar/avatar";
 import { AboutYouForm, uploadAvatar, type AboutYou } from "@/components/avatar/about-you-form";
@@ -101,14 +101,16 @@ export function ProfilePage() {
     setBusy(true);
     setMessage(null);
     try {
-      const avatarPath = about.photo ? await uploadAvatar(about.photo, authUid) : null;
+      // Changing only the name keeps the picture as it is.
+      const picture = about.pictureChanged
+        ? {
+            avatar_path: about.photo ? await uploadAvatar(about.photo, authUid) : null,
+            avatar_preset: about.photo ? null : about.preset,
+          }
+        : {};
       const { error } = await supabase()
         .from("profiles")
-        .update({
-          display_name: about.name,
-          avatar_path: avatarPath,
-          avatar_preset: about.photo ? null : about.preset,
-        })
+        .update({ display_name: about.name, ...picture })
         .eq("id", profile.id);
       if (error) throw error;
       await session.refresh();
@@ -143,7 +145,18 @@ export function ProfilePage() {
         </div>
       </header>
 
-      {editing ? <AboutYouForm submitLabel="Save" busy={busy} onSubmit={saveAbout} /> : null}
+      {editing ? (
+        <AboutYouForm
+          submitLabel="Save"
+          busy={busy}
+          onSubmit={saveAbout}
+          initial={{
+            name: profile.display_name,
+            preset: profile.avatar_preset,
+            photoUrl: publicUrl("avatars", profile.avatar_path),
+          }}
+        />
+      ) : null}
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
 
       <DeviceCode />

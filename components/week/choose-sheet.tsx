@@ -97,7 +97,11 @@ export function ChooseSheet({
           {!items ? (
             <Splash />
           ) : choosable.length === 0 ? (
-            <p className="text-muted">Nothing recommended yet. Search for a film instead.</p>
+            <p className="text-muted">
+              {(items ?? []).length > 0
+                ? "The group has watched everything recommended so far. Search for a film instead."
+                : "Nothing recommended yet. Search for a film instead."}
+            </p>
           ) : (
             <ul role="radiogroup" aria-label="Recommended films" className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               {choosable.map((e) => {

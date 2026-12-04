@@ -8,7 +8,8 @@ import { Button, Field, Notice } from "@/components/ui";
 import { PresetArt } from "./avatar";
 import { AVATAR_PRESETS } from "./presets";
 
-export type AboutYou = { name: string; photo: File | null; preset: string };
+/** `pictureChanged` is false when someone editing their profile left the picture alone. */
+export type AboutYou = { name: string; photo: File | null; preset: string; pictureChanged: boolean };
 
 /** Uploads a chosen photo into this device's own folder. Needs a session first. */
 export async function uploadAvatar(photo: File, authUid: string): Promise<string> {
@@ -25,20 +26,30 @@ export function AboutYouForm({
   busy,
   error,
   onSubmit,
+  initial,
 }: {
   submitLabel: string;
   busy?: boolean;
   error?: string | null;
   onSubmit: (about: AboutYou) => void;
+  /** Editing a profile: start from the current name and picture. */
+  initial?: { name: string; preset: string | null; photoUrl: string | null };
 }) {
-  const [name, setName] = useState("");
-  const [preset, setPreset] = useState<string>(AVATAR_PRESETS[0].id);
+  const [name, setName] = useState(initial?.name ?? "");
+  const [preset, setPreset] = useState<string>(
+    AVATAR_PRESETS.find((p) => p.id === initial?.preset)?.id ?? AVATAR_PRESETS[0].id,
+  );
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [pictureChanged, setPictureChanged] = useState(!initial);
+  // The saved photo shows until a new photo or an illustration is chosen.
+  const savedPhoto = !pictureChanged ? (initial?.photoUrl ?? null) : null;
+  const shownPhoto = preview ?? savedPhoto;
   const [touched, setTouched] = useState(false);
 
   function choose(file: File | null) {
     if (preview) URL.revokeObjectURL(preview);
+    setPictureChanged(true);
     setPhoto(file);
     setPreview(file ? URL.createObjectURL(file) : null);
   }
@@ -56,7 +67,7 @@ export function AboutYouForm({
         e.preventDefault();
         setTouched(true);
         if (trimmed.length < NAME_MIN || trimmed.length > NAME_MAX) return;
-        onSubmit({ name: trimmed, photo, preset });
+        onSubmit({ name: trimmed, photo, preset, pictureChanged });
       }}
     >
       <Field
@@ -74,9 +85,9 @@ export function AboutYouForm({
         <legend className="label mb-3">Your picture</legend>
         <div className="flex items-center gap-4">
           <span className="size-20 overflow-hidden rounded-full border-2 border-text">
-            {preview ? (
+            {shownPhoto ? (
               // eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen file
-              <img src={preview} alt="Your photo" className="size-full object-cover" />
+              <img src={shownPhoto} alt="Your photo" className="size-full object-cover" />
             ) : (
               <PresetArt preset={AVATAR_PRESETS.find((p) => p.id === preset)!} name={trimmed || "You"} size={80} />
             )}
@@ -105,7 +116,7 @@ export function AboutYouForm({
         </div>
         <div className="grid grid-cols-6 gap-2" role="radiogroup" aria-label="Or pick an illustration">
           {AVATAR_PRESETS.map((p) => {
-            const selected = !photo && preset === p.id;
+            const selected = !photo && !savedPhoto && preset === p.id;
             return (
               <button
                 key={p.id}

@@ -143,6 +143,9 @@ export function CreateGroup() {
           <Button type="submit" variant="primary">
             Next
           </Button>
+          <ButtonLink href="/" variant="ghost" className="self-start">
+            Cancel
+          </ButtonLink>
         </form>
       )}
 
@@ -174,7 +177,7 @@ export function CreateGroup() {
             myProfileId={me.id}
             canCreate
           />
-          <ButtonLink href={`/g/${created.id}`} variant="secondary">
+          <ButtonLink href={`/g/${created.id}`} variant="primary">
             Go to the group
           </ButtonLink>
         </div>

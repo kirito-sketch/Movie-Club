@@ -43,9 +43,9 @@ export function StartScreen() {
   return (
     <Screen>
       <header className="flex flex-col gap-2">
-        <p className="label">Step 1 of 2</p>
+        <p className="label">First, you</p>
         <h1 className="font-display text-5xl uppercase leading-[0.95] sm:text-6xl">About you</h1>
-        <p className="text-muted">No sign-up. This device remembers you.</p>
+        <p className="text-muted">No sign-up. This device remembers you. Next, you name your group.</p>
       </header>
       <AboutYouForm submitLabel="Continue" busy={busy} error={error} onSubmit={submit} />
     </Screen>

@@ -22,7 +22,7 @@ const STATUS_TEXT: Record<Shown["shown"], string> = {
   waiting: "Waiting",
   used: "Used",
   expired: "Expired",
-  revoked: "Revoked",
+  revoked: "Cancelled",
 };
 
 const ERRORS: Record<string, string> = {
@@ -99,7 +99,7 @@ export function InviteCodes({
 
   async function revoke(id: string) {
     const { error: err } = await supabase().rpc("revoke_invite", { p_invite: id });
-    if (err) return setError("Could not revoke that code.");
+    if (err) return setError("Could not cancel that code.");
     await load();
   }
 
@@ -193,7 +193,7 @@ export function InviteCodes({
                       WhatsApp
                     </a>
                     <Button variant="ghost" onClick={() => revoke(r.id)}>
-                      Revoke
+                      Cancel code
                     </Button>
                   </>
                 ) : r.shown !== "used" && canCreate ? (

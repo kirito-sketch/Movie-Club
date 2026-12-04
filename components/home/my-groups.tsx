@@ -50,7 +50,7 @@ function Welcome() {
         </div>
         <div className="grid gap-8 sm:grid-cols-[1fr_auto] sm:items-end">
           <p className="max-w-md font-serif text-[clamp(1.5rem,4.4vw,2.3rem)] leading-[1.08] [text-wrap:balance]">
-            Pick a film each week, rate it in secret, then talk about it properly.
+            Take turns to choose a film each week, watch it, rate it, then talk about it properly.
           </p>
           <div className="-rotate-3 self-center justify-self-center">
             <BookObject title="Every film is a book" size={150} />
