@@ -52,6 +52,7 @@ export type MovieDetails = {
   posterPath: string | null;
   backdropPath: string | null;
   logoPath: string | null;
+  textlessPosterPath: string | null;
   tmdbRating: number | null;
   certification: string | null;
   director: string | null;
@@ -78,6 +79,7 @@ export type CatalogueRow = {
   poster_path: string | null;
   backdrop_path: string | null;
   logo_path: string | null;
+  textless_poster_path: string | null;
   tmdb_rating: number | null;
   certification_by_country: Record<string, string>;
   streaming_by_country: Record<string, { id: number; name: string }[]>;

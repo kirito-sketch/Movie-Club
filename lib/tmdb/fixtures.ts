@@ -224,7 +224,10 @@ function img(file_path: string, w: number, h: number, lang: string | null) {
 
 function rawMovie(s: Seed): RawMovie {
   let id = s.id * 100;
-  const person = (name: string) => (id += 1) && { id, name, profile_path: null };
+  const person = (name: string) => {
+    id += 1;
+    return { id, name, profile_path: null };
+  };
   return {
     id: s.id,
     title: s.title,

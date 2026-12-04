@@ -21,6 +21,8 @@ create table public.titles (
   poster_path text check (poster_path ~ '^/[A-Za-z0-9_-]+\.(jpg|png|svg)$'),
   backdrop_path text check (backdrop_path ~ '^/[A-Za-z0-9_-]+\.(jpg|png|svg)$'),
   logo_path text check (logo_path ~ '^/[A-Za-z0-9_-]+\.(jpg|png|svg)$'),
+  -- A poster without the title printed on it: the default cover under the title logo (D40).
+  textless_poster_path text check (textless_poster_path ~ '^/[A-Za-z0-9_-]+\.(jpg|png|svg)$'),
   tmdb_rating numeric(3, 1),
   certification_by_country jsonb not null default '{}',
   -- Streaming services by country, for the Wishlist filter: {"IN": [{"id": 8, "name": "Netflix"}]}.
@@ -131,7 +133,13 @@ grant select on public.titles, public.group_titles, public.wishlist_items, publi
 
 -- Add a film to the group's Wishlist (7.7 step 3). A film already on it is not added twice:
 -- the caller gets "duplicate" with who added it, and the screen offers Me too instead.
-create function public.add_to_wishlist(p_group uuid, p_title uuid, p_pitch text default null, p_spine_color text default null)
+create function public.add_to_wishlist(
+  p_group uuid,
+  p_title uuid,
+  p_pitch text default null,
+  p_spine_color text default null,
+  p_logo_tone text default 'auto'
+)
 returns jsonb
 language plpgsql
 security definer
@@ -166,8 +174,12 @@ begin
     );
   end if;
 
-  insert into public.group_titles (group_id, title_id, recommended_by, spine_color)
-  values (p_group, p_title, v_me, p_spine_color)
+  if p_logo_tone not in ('auto', 'light', 'dark') then
+    p_logo_tone := 'auto';
+  end if;
+
+  insert into public.group_titles (group_id, title_id, recommended_by, spine_color, logo_tone)
+  values (p_group, p_title, v_me, p_spine_color, p_logo_tone)
   on conflict (group_id, title_id) do update
     set spine_color = coalesce(public.group_titles.spine_color, excluded.spine_color);
 
@@ -291,11 +303,11 @@ begin
 end;
 $$;
 
-revoke execute on function public.add_to_wishlist(uuid, uuid, text, text) from public, anon;
+revoke execute on function public.add_to_wishlist(uuid, uuid, text, text, text) from public, anon;
 revoke execute on function public.remove_wishlist_item(uuid) from public, anon;
 revoke execute on function public.set_me_too(uuid, boolean) from public, anon;
 revoke execute on function public.set_cover(uuid, uuid, text, text, text, text, smallint, text, text, text) from public, anon;
-grant execute on function public.add_to_wishlist(uuid, uuid, text, text) to authenticated;
+grant execute on function public.add_to_wishlist(uuid, uuid, text, text, text) to authenticated;
 grant execute on function public.remove_wishlist_item(uuid) to authenticated;
 grant execute on function public.set_me_too(uuid, boolean) to authenticated;
 grant execute on function public.set_cover(uuid, uuid, text, text, text, text, smallint, text, text, text) to authenticated;
