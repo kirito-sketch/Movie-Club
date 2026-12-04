@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { use, useEffect, useState } from "react";
-import { APP_NAME, CODE_LENGTH } from "@/lib/config";
+import { APP_NAME, CODE_LENGTH, MEMBER_CODE_LENGTH } from "@/lib/config";
+import { codeProgress, readCode, readInviteMessageCode } from "@/lib/codes";
 import { authHeaders, publicUrl, supabase } from "@/lib/supabase/browser";
 import { useSession } from "@/components/session/session-provider";
 import { AboutYouForm, uploadAvatar, type AboutYou } from "@/components/avatar/about-you-form";
@@ -45,17 +46,18 @@ function codeMessage(r: CheckResult, fallbackInviter: string | null): string {
   }
 }
 
-const ALLOWED = /[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g;
-
 /** Join with an invite: the link shows only cover, name, tagline and inviter (PRD 7.1, 9.2). */
 export function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
-  const by = useSearchParams().get("by");
+  const search = useSearchParams();
+  const by = search.get("by");
   const session = useSession();
   const router = useRouter();
 
   const [info, setInfo] = useState<InviteInfo | null | "missing">(null);
-  const [code, setCode] = useState("");
+  // "I'm already a member" sends people here with the code they typed there.
+  const [code, setCode] = useState(() => readCode(search.get("code") ?? "").code);
+  const [confusable, setConfusable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [verified, setVerified] = useState<CheckResult | null>(null);
@@ -205,11 +207,31 @@ export function InvitePage({ params }: { params: Promise<{ token: string }> }) {
               autoComplete="one-time-code"
               spellCheck={false}
               value={code}
-              maxLength={CODE_LENGTH}
-              onChange={(e) => setCode(e.target.value.toUpperCase().replace(ALLOWED, ""))}
-              aria-describedby={message ? "code-msg" : undefined}
+              onChange={(e) => {
+                const raw = e.target.value;
+                const r = readCode(readInviteMessageCode(raw) ?? raw);
+                setCode(r.code);
+                setConfusable(r.confusable);
+                setMessage(null);
+              }}
+              aria-describedby={message ? "code-msg code-help" : "code-help"}
               className="tap rounded-2xl border-2 border-text bg-raised px-4 py-3 text-center font-heavy text-2xl tracking-[0.4em] text-text shadow-[3px_3px_0_rgb(0_0_0/0.25)] focus:outline-none"
             />
+            <div id="code-help" className="flex flex-col gap-1 text-sm text-muted">
+              {codeProgress(code.length, CODE_LENGTH) ? <p>{codeProgress(code.length, CODE_LENGTH)}</p> : null}
+              {confusable ? (
+                <p>Codes never use the letters O or I or the numbers 0 or 1, so those were left out.</p>
+              ) : null}
+              {code.length === MEMBER_CODE_LENGTH ? (
+                <p>
+                  That looks like a device or recovery code. Those go in{" "}
+                  <Link href="/device" className="link">
+                    I&rsquo;m already a member
+                  </Link>
+                  .
+                </p>
+              ) : null}
+            </div>
             {message ? (
               <p id="code-msg" role="alert" className="text-sm text-danger">
                 {message}
