@@ -4,6 +4,7 @@
 // recommending a film, with "why watch it". If the recommender has seen it, their stars show
 // on the card ("Kiran has seen it, 4.5 stars"); if not, they want to see it.
 
+import { useCallback, useEffect, useState } from "react";
 import { authHeaders, supabase } from "@/lib/supabase/browser";
 import { sampleImage, toneFor } from "@/lib/color";
 import { GROUP_TITLE_COLUMNS, TITLE_COLUMNS, type GroupTitleRow, type TitleRow } from "@/lib/films";
@@ -49,6 +50,32 @@ export async function fetchWishlist(groupId: string): Promise<WishlistEntry[] | 
     .order("created_at", { ascending: false });
   if (error) return null;
   return withScores(data as unknown as Row[]);
+}
+
+/**
+ * The group's recommendations, newest first, shared by Home and the Recommend page.
+ * `items` is null while loading; `failed` is set when they could not be read.
+ */
+export function useRecommendations(groupId: string) {
+  const [items, setItems] = useState<WishlistEntry[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const reload = useCallback(async () => {
+    const list = await fetchWishlist(groupId);
+    if (list) setItems(list);
+    else setFailed(true);
+  }, [groupId]);
+  useEffect(() => {
+    let alive = true;
+    fetchWishlist(groupId).then((list) => {
+      if (!alive) return;
+      if (list) setItems(list);
+      else setFailed(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [groupId]);
+  return { items, setItems, failed, reload };
 }
 
 export async function fetchWishlistEntry(itemId: string): Promise<WishlistEntry | null> {

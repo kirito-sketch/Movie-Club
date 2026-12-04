@@ -1,20 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { supabase } from "@/lib/supabase/browser";
-import { runtimeText } from "@/lib/films";
-import { fetchWishlist, type WishlistEntry } from "@/lib/wishlist";
+import { useRecommendations, type WishlistEntry } from "@/lib/wishlist";
 import { useSession } from "@/components/session/session-provider";
 import { useReadyGroup } from "@/components/group/group-context";
 import { Button, Notice, Splash } from "@/components/ui";
 import { Arrow, Note } from "@/components/ui/hand";
 import { AddTitleSheet } from "./add-title-sheet";
-import { fetchCurrentWeek, fetchGroupWatched, stars, type Week } from "@/lib/week";
+import { fetchCurrentWeek, fetchGroupWatched, type Week } from "@/lib/week";
 import { ChooseSheet } from "@/components/week/choose-sheet";
-import { StarRow } from "@/components/week/stars";
-import { BookCover } from "./poster";
+import { RecommendationCard } from "./recommendation-card";
 
 type Sort = "newest" | "stars" | "shortest" | "longest";
 
@@ -54,96 +51,12 @@ function Select({
   );
 }
 
-function Card({
-  e,
-  groupId,
-  myId,
-  canRemove,
-  fresh,
-  onRemove,
-  watched,
-  onChoose,
-}: {
-  e: WishlistEntry;
-  groupId: string;
-  myId: string;
-  canRemove: boolean;
-  fresh: boolean;
-  onRemove: (e: WishlistEntry) => void;
-  watched: boolean;
-  onChoose: ((e: WishlistEntry) => void) | null;
-}) {
-  const own = e.added_by === myId;
-  const adder = own ? "You" : (e.adder?.display_name ?? "A former member");
-  // A slight, stable tilt per card, like posters pinned to a board.
-  const tilt = ((e.id.charCodeAt(0) + e.id.charCodeAt(e.id.length - 1)) % 5) - 2;
-  return (
-    <motion.li layout="position" className="flex flex-col gap-3" transition={{ duration: 0.25 }}>
-      <Link href={`/g/${groupId}/t/${e.title.id}`} className="group relative block rounded-[var(--radius-frame)] focus-visible:outline-offset-4">
-        <motion.span layoutId={fresh ? `poster-${e.title.tmdb_id}` : undefined} className="block" transition={{ duration: 0.3, ease: "easeOut" }}>
-          <span className="block transition-transform duration-200 group-hover:-translate-y-1 group-hover:rotate-0 motion-reduce:transition-none" style={{ transform: `rotate(${tilt * 0.6}deg)` }}>
-            <BookCover title={e.title} groupTitle={e.gt} className="shadow-[6px_8px_0_rgb(0_0_0/0.22)]" />
-          </span>
-        </motion.span>
-        {fresh ? (
-          <span className="note absolute -right-2 -top-4 rotate-6 rounded-full bg-marker px-3 py-0.5 text-xl text-chalk" style={{ color: "#fbf6ea" }}>
-            New!
-          </span>
-        ) : null}
-        {watched ? (
-          <span className="absolute bottom-2 left-2 rounded-full border-2 border-[#1b1514] bg-lime px-2 py-0.5 text-xs font-extrabold text-[#1b1514]">
-            Watched by the group
-          </span>
-        ) : null}
-        <span className="sr-only">
-          {e.title.title}
-          {e.title.year ? ` (${e.title.year})` : ""}
-        </span>
-      </Link>
-      <div className="flex flex-col gap-1">
-        <p className="text-lg font-semibold leading-tight">
-          {e.title.title} {e.title.year ? <span className="font-normal text-muted">{e.title.year}</span> : null}
-        </p>
-        {e.adderScore != null ? (
-          <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold">
-            <span>{adder} {own ? "have" : "has"} seen it</span>
-            <StarRow value={e.adderScore} size={15} />
-            <span className="sr-only">{stars(e.adderScore)} stars</span>
-          </p>
-        ) : (
-          <p className="text-sm font-semibold">{adder} {own ? "want" : "wants"} to see it</p>
-        )}
-        {runtimeText(e.title.runtime) ? <p className="text-sm text-muted">{runtimeText(e.title.runtime)}</p> : null}
-        {e.pitch ? <p className="note line-clamp-3 text-xl">&ldquo;{e.pitch}&rdquo;</p> : null}
-      </div>
-      <div className="mt-auto flex flex-wrap items-center gap-2">
-        {onChoose ? (
-          <button type="button" onClick={() => onChoose(e)} className="btn btn-sm btn-primary">
-            Choose this
-          </button>
-        ) : null}
-        {canRemove || own ? (
-          <button
-            type="button"
-            onClick={() => onRemove(e)}
-            className="link px-1 text-sm text-muted hover:text-danger"
-            aria-label={`Remove ${e.title.title} from Recommendations`}
-          >
-            Remove
-          </button>
-        ) : null}
-      </div>
-    </motion.li>
-  );
-}
-
 /** Recommendations (PRD 7.6, D76): films members have loved or want to see. The chooser picks from here. */
 export function WishlistPage() {
   const { group, role } = useReadyGroup();
   const session = useSession();
   const me = session.status === "ready" ? session.profile : null;
-  const [items, setItems] = useState<WishlistEntry[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { items, setItems, failed } = useRecommendations(group.id);
   const [adding, setAdding] = useState(false);
   const [fresh, setFresh] = useState<string | null>(null);
   const [toast, setToast] = useState<{ id: string; text: string; undo?: () => void } | null>(null);
@@ -170,18 +83,6 @@ export function WishlistPage() {
       alive = false;
     };
   }, [fetchWeekBits]);
-
-  useEffect(() => {
-    let alive = true;
-    fetchWishlist(group.id).then((list) => {
-      if (!alive) return;
-      if (list) setItems(list);
-      else setFailed(true);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [group.id]);
 
   useEffect(() => {
     if (!toast) return;
@@ -221,7 +122,7 @@ export function WishlistPage() {
     if (error) return setToast({ id: crypto.randomUUID(), text: "Could not remove it. Try again." });
     setItems((list) => (list ?? []).filter((x) => x.id !== e.id));
     if (!quiet) setToast({ id: crypto.randomUUID(), text: `Removed ${e.title.title}.` });
-  }, []);
+  }, [setItems]);
 
   if (!me) return <Splash />;
 
@@ -275,17 +176,23 @@ export function WishlistPage() {
         <LayoutGroup>
           <ul className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {shown.map((e) => (
-              <Card
-                key={e.id}
-                e={e}
-                groupId={group.id}
-                myId={me.id}
-                canRemove={role !== "member"}
-                fresh={fresh === e.id}
-                onRemove={(x) => remove(x)}
-                watched={watched.has(e.title.id)}
-                onChoose={canChoose && (group.allow_rewatches || !watched.has(e.title.id)) ? (x) => setChoosing(x.title.id) : null}
-              />
+              <RecommendationCard key={e.id} e={e} groupId={group.id} myId={me.id} fresh={fresh === e.id} watched={watched.has(e.title.id)}>
+                {canChoose && (group.allow_rewatches || !watched.has(e.title.id)) ? (
+                  <button type="button" onClick={() => setChoosing(e.title.id)} className="btn btn-sm btn-primary">
+                    Choose this
+                  </button>
+                ) : null}
+                {role !== "member" || e.added_by === me.id ? (
+                  <button
+                    type="button"
+                    onClick={() => remove(e)}
+                    className="link px-1 text-sm text-muted hover:text-danger"
+                    aria-label={`Remove ${e.title.title} from Recommendations`}
+                  >
+                    Remove
+                  </button>
+                ) : null}
+              </RecommendationCard>
             ))}
           </ul>
           {shown.length === 0 && items && items.length > 0 ? <p className="text-sm text-muted">No films match these filters.</p> : null}

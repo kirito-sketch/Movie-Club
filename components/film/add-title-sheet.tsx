@@ -488,15 +488,20 @@ export function AddTitleSheet({
   myProfileId,
   onClose,
   onAdded,
+  initialQuery = "",
+  title = "Recommend a film",
 }: {
   groupId: string;
   country: string;
   myProfileId: string;
   onClose: () => void;
   onAdded: (entry: WishlistEntry) => void;
+  /** Start searching for this straight away (from a search box on Home). */
+  initialQuery?: string;
+  title?: string;
 }) {
   const [picked, setPicked] = useState<MovieResult | null>(null);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [active, setActive] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
@@ -523,7 +528,7 @@ export function AddTitleSheet({
         ref={panel}
         role="dialog"
         aria-modal="true"
-        aria-label="Recommend a film"
+        aria-label={title}
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, ease: "easeOut" }}
@@ -532,7 +537,7 @@ export function AddTitleSheet({
         style={{ ["--paper" as string]: "var(--color-cream)" }}
       >
         <header className="flex items-center justify-between px-5 pb-3 pt-4">
-          <h2 className="font-display text-3xl uppercase leading-none">Recommend a film</h2>
+          <h2 className="font-display text-3xl uppercase leading-none">{title}</h2>
           <button type="button" onClick={onClose} className="tap rounded-full px-3 font-hand text-2xl font-semibold text-muted hover:text-text">
             Close
           </button>
