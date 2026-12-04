@@ -1,0 +1,49 @@
+# Decisions log
+
+Ambiguities in `docs/PRD.md` and how they are resolved. Each entry: the question, the choice, and why. Entries marked **(review)** are worth a look before the phase that needs them.
+
+## From the build brief (fixed)
+
+- D0.1 Members watch on their own time; no movie night date in the MVP.
+- D0.2 One winning film per week.
+- D0.3 Movies only; no shows. TMDB search drops TV results.
+- D0.4 Ratings stay hidden until the reveal.
+- D0.5 Product name "Movie Club" lives in `lib/config.ts` (`APP_NAME`).
+
+## Phase 0 findings
+
+### Contradictions
+
+- **D1 (review) Discussion gate after the reveal.** 7.9 says "after marking it watched, you rate it to open Discussion, or wait for the reveal", and the brief says the same. 8.7 says "after the reveal, late raters see everything as soon as they submit their own rating", which suggests a rating is still needed after the reveal. **Choice:** after the reveal, having watched is enough (7.9 and the brief). Before the reveal, you need watched and your own rating. Watched is always required (8.6).
+- **D2 Reveal with too few ratings.** 8.7: fewer than 2 ratings at the deadline, the reveal waits 48 h once, then fires anyway. 8.19: no ratings at the deadline means the week is Skipped. **Choice:** at the deadline, 0 or 1 ratings means wait 48 h once; then 0 ratings means Skipped, 1 or more means reveal.
+- **D3 Fewer than 2 picks vs 0 picks.** 8.3: fewer than 2 picks extends 24 h, then the top "me too" title fills the gap. 8.19: 0 picks skips the week. **Choice:** at the (extended) deadline, 0 picks skips the week; 1 pick gets the top "me too" Wishlist title as the second option; 1 pick and an empty Wishlist means that pick wins with no vote. The extension happens once, whatever the count.
+- **D4 Call-out average.** 8.11 says "the average used leaves out the member being called out" right after the Medium/Large sentence, so it is unclear if Small uses it too. **Choice:** leave-one-out average for every size (it matches the example "The group says 2.5", and with 3 or 4 people your own score skews the average a lot). A call-out needs at least 3 ratings in total.
+- **D5 Inviter on a link-only invite page.** 7.1 shows "who invited you" before the code, but the group link is the same for everyone and the inviter is only known from the code. **Choice:** the shared message's link carries `?by=<member id>`; the invite page shows that name only if they are an active member, else the owner's name. After a valid code, the code's creator is used.
+
+### Gaps filled with the simplest option
+
+- **D6 Second device identity.** Anonymous sessions are per device, so the person is a `profile` and devices map to it (`profile_sessions`). See PLAN section 2.
+- **D7 Which ratings a profile shows (7.18).** A rating is personal, not per group. **Choice:** a viewer sees a member's rating of a film only if they share an active group that has revealed a week with that film, and the viewer has watched it. Reviews are per group, so they follow the same rule inside that group.
+- **D8 Rating version visibility across groups.** Versions created after group A's reveal show as changed my mind in A only. B, before its reveal, sees nothing; after its reveal, B sees the latest score and its own sealed snapshot (`reveal_entries`).
+- **D9 Craft ratings use half stars** like the main rating, so one input component serves both.
+- **D10 Star budget.** Up to 3 stars per ballot, any split (3 on one pick allowed), partial ballots allowed, never on your own pick.
+- **D11 Borda ballots of different sizes.** In Small groups pickers rank N-1 options while (rare) non-pickers rank N. Implemented exactly as 8.5: first place earns the number of options on your ballot.
+- **D12 Last tiebreak steps.** (1) more first-place votes (ranked) or more members giving stars (stars); (2) more "me too"; (3) recommender who has waited longest since their last win (never won counts as longest; a Wishlist fill has no recommender and loses this step to any member's pick); (4) random draw, with the seed and result stored on the week and shown to everyone.
+- **D13 Large nominations.** One nomination per member per week; members upvote any number of others' nominations, never their own. Ties for 4th place: more "me too", then earliest nomination.
+- **D14 Medium rotation.** Each week the 4 active members with the oldest last pick turn (never first, then earliest joined) are the expected pickers. A missed turn still counts as a turn.
+- **D15 Extension cascade.** When an extension runs past the next deadline, the rest of that week moves by the same amount. The next week's start waits for this week's reveal and its deadlines shift by the overrun for that one week only; the normal schedule resumes after.
+- **D16 Schedule edits** apply from the next week. To move the current week, admins use "extend a deadline" (section 3).
+- **D17 Phase bar.** Weeks have statuses picks, voting, watching, revealed, skipped. "Watch" and "Rate" on the phase bar are per member: Watch until you mark it watched, Rate after.
+- **D18 Mark watched undo.** Allowed within 10 minutes and only while you have not rated.
+- **D19 A film's book outside a week.** A Wishlist film opens its book with the left page and People; Verdict and Discussion say "Not picked yet".
+- **D20 Making Of spoiler links before watching.** RLS hides them; the tab shows "N links with spoilers open after you watch" as blurred placeholders. The database never sends their content early.
+- **D21 Recovery in groups of 9+.** Needs a second admin or the owner to approve. If the group has only one admin-or-owner, the screen asks them to promote someone first.
+- **D22 Blocked members on a new device.** A block applies to the profile. Someone who clears their browser gets a new identity, so the real guard is that admins issue codes to named people. Noted as a known limit.
+- **D23 Codes stored in plain text** so admins can copy them from Members (8.2); only admins and the code's creator can read them. Device and recovery codes are stored hashed and shown once.
+- **D24 Avatars and group covers** sit in public Storage buckets under random paths (the invite page shows the cover before joining anyway). Uploaded book covers and reply images are private with signed URLs.
+- **D25 Illustrated avatars** are a built-in SVG set, so there is no third-party avatar service.
+- **D26 Images.** TMDB images are served from TMDB at the size shown, not through Next.js image optimisation (Vercel Hobby caps transformations). TMDB serves JPEG, so the "WebP" line in section 11 applies to our own uploads only.
+- **D27 Spine colour.** Computed on the server when a title is first added to a group (from the w92 poster with `sharp`) and stored on `group_titles`.
+- **D28 Notification email and Instagram embeds** need accounts with other services (an email provider, a Meta developer app). Not in the MVP unless you say so: digests are in-app, and Instagram links show a plain card.
+- **D29 Search in a group (7.19)** is not in any build phase; proposed for Phase 5.
+- **D30 Anonymous sign-up abuse.** Supabase rate-limits anonymous sign-ins per IP; a CAPTCHA would need an account with hCaptcha or Turnstile, so none for now.
