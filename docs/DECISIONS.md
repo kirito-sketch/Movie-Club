@@ -79,3 +79,19 @@ Ambiguities in `docs/PRD.md` and how they are resolved. Each entry: the question
 - **D50 New visual identity (4 Dec 2026).** Replaces D31's fonts and the dark, minimal look after the owner's new references. Permanent Marker, Caveat, Archivo Black and Newsreader (all Google Fonts, free); flat colour pages on a dark table; one page colour per section. See the top of `docs/DESIGN.md`.
 - **D51 Book page colour.** The left page of a film book is the spine colour turned into a light tint (HSL lightness 72%, saturation 38 to 75%), so dark text always passes AA, rather than the raw spine colour, which is often too dark.
 - **D52 Interface font and buttons (4 Dec 2026).** After owner feedback, Bricolage Grotesque replaces Newsreader for all interface text and every button uses one sticker style. Newsreader stays for long reading.
+
+## Phase 3 build (5 Dec 2026)
+
+- **D53 The clock.** `private.tick()` runs every minute through pg_cron. Every step locks the week row and checks its status first, so running it twice, or late, does no harm. Deadlines are stored as local clock times of the group's timezone, so daylight saving keeps them at the same local time.
+- **D54 First week.** A week starts on a week-start day only if the group existed by then. A new week opens only once the last one is revealed or skipped; if that ran late, every deadline of the new week moves by the same amount.
+- **D55 Double picks.** In sealed modes two people can pick the same film without knowing. At close they merge into one pick that shows both names, and neither can vote for it. In Large groups a second nomination of the same film is refused ("upvote theirs instead").
+- **D56 Ballots.** Ranked votes must rank every other pick (Borda needs a full order). Star votes must use exactly 3 stars.
+- **D57 Early reveal needs 2 ratings.** "Everyone rated or skipped" (Small) and "60% rated" (Medium, Large) fire early only with at least 2 ratings, the same floor as at the deadline.
+- **D58 Rating marks watched.** Rating a film marks it watched. Undoing Mark watched works for 10 minutes and only before rating.
+- **D59 Late call-outs only in Small groups.** A rating after the reveal joins the average; in Small groups it can also get a call-out. Medium and Large groups keep the 3 called out at the reveal.
+- **D60 Changed my mind across groups.** The star score belongs to the person. Changing it after a reveal is logged in every group that revealed that film with them in it. The review and craft ratings stay per group and week.
+- **D61 Picks from search.** A film found by search for a pick also joins the Wishlist. That "added" line is public, as before, but the pick itself stays sealed.
+- **D62 Admin tools.** Admins can skip the current week from Home. Overriding the winner exists in the database (before anyone rates) but has no screen yet; it comes with the Phase 5 admin pass.
+- **D63 Call-out reply.** "Make your case" posts a take, which needs Discussion (Phase 4). Until then the call-out shows with "Not now".
+- **D64 Game-style rating (owner request).** Tapping a score tallies the stars in one by one with rising blips, then a fanfare that fits the score, a word ("Great!") and a sparkle burst. The reveal plays a thunk per rating and a fanfare for the average. Sounds are made with Web Audio in the browser: no sound files, no dependency. A Sound on/off toggle is saved on the device; reduced motion skips the tally.
+- **D65 Notifications** for phase changes arrive with Web Push in Phase 5. Home looks again every minute and when the tab comes back.

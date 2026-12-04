@@ -129,7 +129,9 @@ function Shell({ groupId, children }: { groupId: string; children: ReactNode }) 
   const current = TABS.find((t) => isActive(t.href));
   // The film book lays out its own two pages on the table.
   const ownPages = pathname.startsWith(base + "/t/");
-  const paper = current?.paper ?? "var(--color-cream)";
+  // The reveal is the moment of the week: a dark blueprint page, chalk on blue.
+  const reveal = pathname.startsWith(base + "/reveal/");
+  const paper = reveal ? "var(--color-blueprint)" : (current?.paper ?? "var(--color-cream)");
 
   return (
     <div className="flex min-h-full flex-1 lg:grid lg:grid-cols-[15.5rem_1fr]">
@@ -176,7 +178,7 @@ function Shell({ groupId, children }: { groupId: string; children: ReactNode }) 
         ) : (
           <div className="flex flex-1 flex-col px-2.5 pb-3 sm:px-4 lg:py-5 lg:pl-0 lg:pr-5">
             <div
-              className="paper page flex flex-1 flex-col overflow-hidden"
+              className={`paper page flex flex-1 flex-col overflow-hidden ${reveal ? "paper-dark blueprint" : ""}`}
               style={{ ["--paper" as string]: paper, ...(current?.href === "/history" ? { ["--ink-note" as string]: "#1b1514" } : {}) }}
             >
               {children}

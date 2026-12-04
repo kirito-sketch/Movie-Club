@@ -8,9 +8,9 @@ import { useSession } from "@/components/session/session-provider";
 
 type Line = {
   id: string;
-  kind: "wishlist_add";
+  kind: "wishlist_add" | "week_winner" | "week_revealed";
   created_at: string;
-  payload: { item_id: string; title_id: string; pitch: string | null };
+  payload: { item_id?: string; title_id: string; pitch?: string | null; week_id?: string; number?: number; method?: string };
   actor: { id: string; display_name: string } | null;
 };
 
@@ -61,12 +61,26 @@ export function Activity({ groupId }: { groupId: string }) {
         {lines.map((l) =>
           l.film ? (
             <li key={l.id}>
-              <Link href={`/g/${groupId}/t/${l.film.id}`} className="group flex items-center gap-4 py-3">
+              <Link
+                href={l.kind === "week_revealed" && l.payload.week_id ? `/g/${groupId}/reveal/${l.payload.week_id}` : `/g/${groupId}/t/${l.film.id}`}
+                className="group flex items-center gap-4 py-3"
+              >
                 <TmdbImg path={l.film.poster_path} size="w92" alt="" className="aspect-[2/3] w-12 shrink-0 rounded-md shadow-[3px_3px_0_rgb(0_0_0/0.25)] transition group-hover:-rotate-3" fallbackTitle={l.film.title.slice(0, 1)} />
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="text-lg leading-snug">
-                    {l.actor ? (l.actor.id === myId ? "You" : l.actor.display_name) : "A former member"} added{" "}
+                    {l.kind === "wishlist_add" ? (
+                      <>{l.actor ? (l.actor.id === myId ? "You" : l.actor.display_name) : "A former member"} added </>
+                    ) : l.kind === "week_winner" ? (
+                      <>Week {l.payload.number} is </>
+                    ) : (
+                      <>Week {l.payload.number}&rsquo;s ratings are out for </>
+                    )}
                     <span className="font-semibold underline decoration-2 underline-offset-4 group-hover:decoration-marker">{l.film.title}</span>
+                    {l.kind === "week_winner" ? (
+                      <span>
+                        {l.payload.method === "admin" ? ", chosen by admin" : l.actor ? `, picked by ${l.actor.id === myId ? "you" : l.actor.display_name}` : ", from the Wishlist"}
+                      </span>
+                    ) : null}
                     <span className="text-muted"> · {ago(l.created_at)}</span>
                   </span>
                   {l.payload.pitch ? <span className="note truncate text-xl">&ldquo;{l.payload.pitch}&rdquo;</span> : null}

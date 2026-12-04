@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { authHeaders, supabase } from "@/lib/supabase/browser";
@@ -446,7 +447,7 @@ export function AddTitleSheet({
 
   const open = useCallback((r: SearchResult) => r.kind === "movie" && setPicked(r), []);
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-6" onClick={onClose}>
       <motion.div
         ref={panel}
@@ -481,6 +482,7 @@ export function AddTitleSheet({
           <SearchStep query={query} setQuery={setQuery} active={active} setActive={setActive} onOpen={open} />
         )}
       </motion.div>
-    </div>
+    </div>,
+    document.body,
   );
 }

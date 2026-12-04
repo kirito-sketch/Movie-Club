@@ -11,6 +11,8 @@ import { useReadyGroup } from "@/components/group/group-context";
 import { Button, Notice, Splash } from "@/components/ui";
 import { Arrow, Note } from "@/components/ui/hand";
 import { AddTitleSheet } from "./add-title-sheet";
+import { fetchCurrentWeek, fetchGroupWatched, type Pick, type Week } from "@/lib/week";
+import { PickSheet } from "@/components/week/pick-sheet";
 import { BookCover } from "./poster";
 
 type Sort = "newest" | "me_too" | "shortest" | "longest";
@@ -59,6 +61,9 @@ function Card({
   fresh,
   onMeToo,
   onRemove,
+  watched,
+  isMyPick,
+  onPick,
 }: {
   e: WishlistEntry;
   groupId: string;
@@ -67,6 +72,9 @@ function Card({
   fresh: boolean;
   onMeToo: (e: WishlistEntry) => void;
   onRemove: (e: WishlistEntry) => void;
+  watched: boolean;
+  isMyPick: boolean;
+  onPick: ((e: WishlistEntry) => void) | null;
 }) {
   const mine = e.me_toos.some((m) => m.profile_id === myId);
   const own = e.added_by === myId;
@@ -86,9 +94,19 @@ function Card({
             New!
           </span>
         ) : null}
-        {e.lost_votes > 0 ? (
-          <span className="absolute bottom-2 left-2 rounded-full bg-black/75 px-2 py-0.5 text-xs text-chalk backdrop-blur">
-            Lost a vote
+        <span className="absolute bottom-2 left-2 flex flex-col items-start gap-1">
+          {watched ? (
+            <span className="rounded-full border-2 border-[#1b1514] bg-lime px-2 py-0.5 text-xs font-extrabold text-[#1b1514]">Watched by the group</span>
+          ) : null}
+          {e.lost_votes > 0 ? (
+            <span className="rounded-full border-2 border-[#1b1514] bg-blush px-2 py-0.5 text-xs font-extrabold text-[#1b1514]">
+              Lost {e.lost_votes === 1 ? "a vote" : `${e.lost_votes} votes`}
+            </span>
+          ) : null}
+        </span>
+        {isMyPick ? (
+          <span className="note absolute -left-2 -top-4 -rotate-6 rounded-full bg-[#1b1514] px-3 py-0.5 text-xl" style={{ color: "#fbf6ea" }}>
+            My pick!
           </span>
         ) : null}
         <span className="sr-only">
@@ -120,6 +138,11 @@ function Card({
             {mine ? <span aria-hidden>✓</span> : null}Me too{e.me_toos.length ? ` · ${e.me_toos.length}` : ""}
           </button>
         )}
+        {onPick && !isMyPick ? (
+          <button type="button" onClick={() => onPick(e)} className="btn btn-sm">
+            Pick this week
+          </button>
+        ) : null}
         {canRemove || own ? (
           <button
             type="button"
@@ -149,6 +172,40 @@ export function WishlistPage() {
   const [service, setService] = useState("all");
   const [sort, setSort] = useState<Sort>("newest");
   const country = me?.country ?? "IN";
+  const [wk, setWk] = useState<{ week: Week | null; canPick: boolean; myPick: Pick | null; watched: Set<string> }>({
+    week: null,
+    canPick: false,
+    myPick: null,
+    watched: new Set(),
+  });
+  const { week, canPick, myPick, watched } = wk;
+  const [picking, setPicking] = useState<string | null>(null);
+
+  // This week's picks: "Pick this week" on each film while picks are open and it is your turn.
+  const fetchWeekBits = useCallback(async () => {
+    const [w, seen] = await Promise.all([fetchCurrentWeek(group.id), fetchGroupWatched(group.id)]);
+    if (!w || w.status !== "picks" || !me) return { week: w, canPick: false, myPick: null, watched: seen };
+    const db = supabase();
+    const [{ data: wm }, { data: pick }] = await Promise.all([
+      db.from("week_members").select("expected_picker").eq("week_id", w.id).eq("profile_id", me.id).maybeSingle(),
+      db.from("picks").select("id, title_id, pitch, profile_id").eq("week_id", w.id).eq("profile_id", me.id).maybeSingle(),
+    ]);
+    return {
+      week: w,
+      canPick: !!wm && (w.pick_mode !== "rotation" || wm.expected_picker),
+      myPick: (pick as Pick | null) ?? null,
+      watched: seen,
+    };
+  }, [group.id, me]);
+  const loadWeek = useCallback(async () => setWk(await fetchWeekBits()), [fetchWeekBits]);
+
+  useEffect(() => {
+    let alive = true;
+    fetchWeekBits().then((v) => alive && setWk(v));
+    return () => {
+      alive = false;
+    };
+  }, [fetchWeekBits]);
 
   useEffect(() => {
     let alive = true;
@@ -289,12 +346,32 @@ export function WishlistPage() {
                 fresh={fresh === e.id}
                 onMeToo={toggleMeToo}
                 onRemove={(x) => remove(x)}
+                watched={watched.has(e.title.id)}
+                isMyPick={myPick?.title_id === e.title.id}
+                onPick={canPick && (group.allow_rewatches || !watched.has(e.title.id)) ? (x) => setPicking(x.title.id) : null}
               />
             ))}
           </ul>
           {shown.length === 0 && items && items.length > 0 ? <p className="text-sm text-muted">No films match these filters.</p> : null}
         </LayoutGroup>
       )}
+
+      {picking && week ? (
+        <PickSheet
+          week={week}
+          myPick={myPick}
+          myId={me.id}
+          country={country}
+          allowRewatches={group.allow_rewatches}
+          initialTitleId={picking}
+          onClose={() => setPicking(null)}
+          onDone={async () => {
+            setPicking(null);
+            await loadWeek();
+            setToast({ id: crypto.randomUUID(), text: "Picked. It stays sealed until picks close." });
+          }}
+        />
+      ) : null}
 
       {adding ? (
         <AddTitleSheet

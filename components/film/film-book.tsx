@@ -15,6 +15,7 @@ import { pageTint } from "@/lib/color";
 import { CastRow, KeyCrew, SampleDataNote, TrailerOverlay, useCountryName, WhereToWatch } from "./film-bits";
 import { BookCover, TmdbImg } from "./poster";
 import { CoverChooser } from "./cover-chooser";
+import { BookVerdict } from "@/components/week/book-verdict";
 
 type Loaded = {
   title: TitleRow;
@@ -319,6 +320,7 @@ function RightPage({
   setTab: (t: Tab) => void;
   onBack: () => void;
 }) {
+  const groupId = useReadyGroup().group.id;
   return (
     <section className="flex min-h-full flex-col" aria-label="What the group thinks">
       <div className="sticky top-0 z-10 bg-[var(--paper)]">
@@ -351,11 +353,11 @@ function RightPage({
       </div>
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="flex-1 px-5 py-8 lg:px-10">
         {tab === "verdict" ? (
-          <Shell heading="Not picked yet" body="Once the group picks and watches this film, everyone's sealed ratings and reviews open here at the reveal." />
+          <BookVerdict groupId={groupId} titleId={data.title.id} title={data.title.title} />
         ) : tab === "discussion" ? (
-          <Shell heading="Not picked yet" body="Takes, replies and the film timeline open here after the group watches it." />
+          <Shell heading="Coming soon" body="Takes, replies and the film timeline open here after you rate it, or at the reveal." />
         ) : tab === "making-of" ? (
-          <Shell heading="Not picked yet" body="Interviews, video essays and behind-the-scenes links shared by the group will collect here." />
+          <Shell heading="Coming soon" body="Interviews, video essays and behind-the-scenes links shared by the group will collect here." />
         ) : (
           <People details={details} />
         )}

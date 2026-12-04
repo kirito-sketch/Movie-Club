@@ -10,7 +10,9 @@
 -- A fifth friend can join with the group link /j/demo-sunday-night and code NEWBE2.
 --
 -- A second group, "Office Film Club" (Ravi only), shows that groups never see each other.
--- Wishlist films are below. Weeks, picks, ratings and discussion history arrive with Phases 3 and 4.
+-- Wishlist films are below, then two revealed weeks (History) and this week, where the group
+-- is watching The Dark Knight: Kiran has rated it (sealed), Maya has watched it.
+-- Discussion history arrives with Phase 4.
 
 insert into public.profiles (id, display_name, avatar_preset, country) values
   ('11111111-0000-4000-8000-000000000001', 'Kiran', 'p01', 'IN'),
@@ -83,3 +85,150 @@ insert into public.activity (group_id, actor_id, kind, payload, created_at)
 select w.group_id, w.added_by, 'wishlist_add',
        jsonb_build_object('item_id', w.id, 'title_id', w.title_id, 'pitch', w.pitch), w.created_at
 from public.wishlist_items w;
+
+-- ---------------------------------------------------------------------------------------------
+-- Weeks (Phase 3). Written directly, as the engine would have left them.
+-- Films: 550 Fight Club, 680 Pulp Fiction, 129 Spirited Away, 238 The Godfather,
+--        155 The Dark Knight, 496243 Parasite.
+-- ---------------------------------------------------------------------------------------------
+
+create temporary table seed_w (n int, id uuid, start_d int, winner_suffix text);
+insert into seed_w values
+  (1, '55555555-0000-4000-8000-000000000001', 22, '000000000550'),
+  (2, '55555555-0000-4000-8000-000000000002', 15, '000000496243'),
+  (3, '55555555-0000-4000-8000-000000000003', 3, '000000000155');
+alter table seed_w add column winner_title_id uuid;
+update seed_w set winner_title_id = ('33333333-0000-4000-8000-' || winner_suffix)::uuid;
+
+-- Week n starts start_d days ago: picks close a day later, the vote a day after, the reveal four days after that.
+insert into public.weeks (id, group_id, number, status, size_preset, pick_mode, vote_mode, reveal_rule,
+  scheduled_start, week_start_at, picks_close_at, vote_close_at, reveal_at,
+  shortlist_revealed_at, vote_closed_at, revealed_at, ended_at, winner_title_id, winner_method)
+select id, '22222222-0000-4000-8000-000000000001', n, case when n = 3 then 'watching' else 'revealed' end,
+  'small', 'everyone', 'ranked', 'all_or_deadline',
+  now() - make_interval(days => start_d), now() - make_interval(days => start_d),
+  now() - make_interval(days => start_d - 1), now() - make_interval(days => start_d - 2), now() - make_interval(days => start_d - 6),
+  now() - make_interval(days => start_d - 1), now() - make_interval(days => start_d - 2),
+  case when n < 3 then now() - make_interval(days => start_d - 5) end,
+  case when n < 3 then now() - make_interval(days => start_d - 5) end,
+  ('33333333-0000-4000-8000-' || winner_suffix)::uuid, 'vote'
+from seed_w;
+
+insert into public.week_members (week_id, profile_id, group_id, expected_picker, can_vote, counts_for_reveal)
+select w.id, m.profile_id, m.group_id, true, true, true
+from seed_w w cross join public.memberships m where m.group_id = '22222222-0000-4000-8000-000000000001';
+
+-- Picks: (week, picker, film, pitch)
+create temporary table seed_p (n int, who int, film text, pitch text);
+insert into seed_p values
+  (1, 1, '000000000238', 'Three hours. Clear your Sunday.'), (1, 2, '000000000550', 'We do not talk about it. We watch it.'),
+  (1, 3, '000000000680', 'For the dance scene and nothing else.'), (1, 4, '000000000129', 'Bring tissues.'),
+  (2, 1, '000000000238', 'Still three hours. Still worth it.'), (2, 2, '000000000155', 'The interrogation scene alone.'),
+  (2, 3, '000000496243', 'Go in knowing nothing. Trust me.'), (2, 4, '000000000129', 'Bring tissues. I mean it.'),
+  (3, 1, '000000000238', 'Third time lucky?'), (3, 2, '000000000155', 'The interrogation scene alone.'),
+  (3, 3, '000000000680', 'Royale with cheese.'), (3, 4, '000000000129', 'The bathhouse. On a big screen.');
+insert into public.picks (id, group_id, week_id, profile_id, title_id, pitch, source, created_at)
+select ('66666666-0000-4000-8000-0000000000' || p.n || p.who)::uuid, '22222222-0000-4000-8000-000000000001', w.id,
+  ('11111111-0000-4000-8000-00000000000' || p.who)::uuid, ('33333333-0000-4000-8000-' || p.film)::uuid, p.pitch, 'wishlist',
+  now() - make_interval(days => w.start_d) + make_interval(hours => p.who)
+from seed_p p join seed_w w on w.n = p.n;
+update public.weeks w set winner_pick_id = p.id
+from public.picks p where p.week_id = w.id and p.title_id = w.winner_title_id;
+
+-- Ranked ballots, best first: (week, voter, films)
+create temporary table seed_v (n int, who int, films text[]);
+insert into seed_v values
+  (1, 1, '{000000000550,000000000680,000000000129}'), (1, 2, '{000000000680,000000000238,000000000129}'),
+  (1, 3, '{000000000550,000000000129,000000000238}'), (1, 4, '{000000000550,000000000238,000000000680}'),
+  (2, 1, '{000000496243,000000000155,000000000129}'), (2, 2, '{000000496243,000000000238,000000000129}'),
+  (2, 3, '{000000000155,000000000129,000000000238}'), (2, 4, '{000000000155,000000496243,000000000238}'),
+  (3, 1, '{000000000155,000000000680,000000000129}'), (3, 2, '{000000000680,000000000238,000000000129}'),
+  (3, 3, '{000000000155,000000000238,000000000129}'), (3, 4, '{000000000155,000000000680,000000000238}');
+insert into public.votes (week_id, profile_id, pick_id, group_id, rank)
+select w.id, ('11111111-0000-4000-8000-00000000000' || v.who)::uuid, p.id, '22222222-0000-4000-8000-000000000001', f.ord
+from seed_v v join seed_w w on w.n = v.n
+cross join lateral unnest(v.films) with ordinality as f(film, ord)
+join public.picks p on p.week_id = w.id and p.title_id = ('33333333-0000-4000-8000-' || f.film)::uuid;
+
+-- The points table and how each winner was decided, as the engine records it.
+update public.weeks w set tiebreak = jsonb_build_object(
+  'winner', w.winner_pick_id,
+  'decided_by', case w.number when 2 then 'me_too' else 'points' end,
+  'tied', case w.number when 2 then (select jsonb_agg(id) from public.picks where week_id = w.id and title_id in
+    ('33333333-0000-4000-8000-000000496243', '33333333-0000-4000-8000-000000000155')) else jsonb_build_array(w.winner_pick_id) end,
+  'candidates', (
+    select jsonb_agg(jsonb_build_object('pick_id', t.id, 'points', t.points, 't1', t.t1, 'me_too', 0, 'waited', 0,
+      'draw', md5(w.id::text || t.id::text)))
+    from (
+      select p.id, coalesce(sum(4 - v.rank), 0) as points, count(*) filter (where v.rank = 1) as t1
+      from public.picks p left join public.votes v on v.pick_id = p.id where p.week_id = w.id group by p.id
+    ) t))
+where w.group_id = '22222222-0000-4000-8000-000000000001';
+
+-- The Wishlist after three weeks: winners leave it, losing picks carry "lost a vote".
+update public.wishlist_items set removed_at = now() - interval '17 days'
+where id = '44444444-0000-4000-8000-000000000005';
+update public.wishlist_items set removed_at = now() - interval '13 days' where id = '44444444-0000-4000-8000-000000000002';
+update public.wishlist_items set removed_at = now() - interval '1 day' where id = '44444444-0000-4000-8000-000000000001';
+update public.wishlist_items set lost_votes = 3, last_lost_at = now() - interval '1 day'
+where id in ('44444444-0000-4000-8000-000000000004', '44444444-0000-4000-8000-000000000003');
+update public.wishlist_items set lost_votes = 2, last_lost_at = now() - interval '1 day' where id = '44444444-0000-4000-8000-000000000006';
+
+-- Ratings and reviews: (week, member, stars, review, direction, writing, cinematography, music, editing, performances)
+create temporary table seed_r (n int, who int, score numeric, body text, cd int, cw int, cc int, cm int, ce int, cp int);
+insert into seed_r values
+  (1, 1, 4, 'Holds up. The ending still lands, even when you know it.', 4, 4, 4, 4, 5, 4),
+  (1, 2, 4.5, 'I have now seen it nine times. Ask me about the IKEA scene.', 5, 4, 4, 5, 5, 5),
+  (1, 3, 2.5, 'Admired it more than I liked it. It is very pleased with itself.', 3, 2, 4, 2, 4, 4),
+  (1, 4, 4, null, 4, 4, 4, 3, 4, 5),
+  (2, 1, 5, 'The house is the best character in any film this year.', 5, 5, 5, 4, 5, 5),
+  (2, 2, 4.5, 'The peach scene. That is all.', 5, 5, 5, 2, 5, 4),
+  (2, 3, 5, 'Told you. Go in knowing nothing.', 5, 5, 5, 5, 5, 5),
+  (2, 4, 4.5, 'Tonal whiplash in the best way.', 4, 5, 4, 3, 4, 5),
+  (3, 1, 4.5, 'Sealed until Sunday, but: wow, the truck flip.', 5, 4, 5, 5, 4, 5);
+insert into public.watch_log (profile_id, title_id, watched_at, via_group_id)
+select ('11111111-0000-4000-8000-00000000000' || r.who)::uuid, w.winner_title_id, now() - make_interval(days => w.start_d - 3),
+  '22222222-0000-4000-8000-000000000001'
+from seed_r r join seed_w w on w.n = r.n;
+insert into public.watch_log (profile_id, title_id, watched_at, via_group_id) values
+  ('11111111-0000-4000-8000-000000000003', '33333333-0000-4000-8000-000000000155', now() - interval '6 hours', '22222222-0000-4000-8000-000000000001');
+insert into public.ratings (profile_id, title_id, score, updated_at)
+select ('11111111-0000-4000-8000-00000000000' || r.who)::uuid, w.winner_title_id, r.score, now() - make_interval(days => w.start_d - 4)
+from seed_r r join seed_w w on w.n = r.n;
+insert into public.rating_versions (profile_id, title_id, score, created_at)
+select profile_id, title_id, score, updated_at from public.ratings;
+insert into public.reviews (week_id, profile_id, group_id, title_id, body, craft_direction, craft_writing,
+  craft_cinematography, craft_music, craft_editing, craft_performances, created_at)
+select w.id, ('11111111-0000-4000-8000-00000000000' || r.who)::uuid, '22222222-0000-4000-8000-000000000001', w.winner_title_id,
+  r.body, r.cd, r.cw, r.cc, r.cm, r.ce, r.cp, now() - make_interval(days => w.start_d - 4)
+from seed_r r join seed_w w on w.n = r.n;
+
+-- The reveal record for weeks 1 and 2, call-outs, and one change of mind (Sam, week 1: 4 to 3.5).
+insert into public.reveal_entries (week_id, profile_id, group_id, title_id, sealed_score, created_at)
+select r.week_id, r.profile_id, r.group_id, r.title_id, ra.score, w.revealed_at
+from public.reviews r join public.weeks w on w.id = r.week_id and w.status = 'revealed'
+join public.ratings ra on ra.profile_id = r.profile_id and ra.title_id = r.title_id;
+insert into public.callouts (group_id, week_id, profile_id, score, others_average, created_at)
+select w.group_id, w.id, o.profile_id, o.score, o.others_average, w.revealed_at
+from public.weeks w
+cross join lateral private.outliers((select jsonb_agg(jsonb_build_object('profile_id', profile_id, 'score', sealed_score))
+  from public.reveal_entries where week_id = w.id), w.size_preset) o
+where w.status = 'revealed';
+update public.ratings set score = 3.5, updated_at = now() - interval '12 days'
+where profile_id = '11111111-0000-4000-8000-000000000004' and title_id = '33333333-0000-4000-8000-000000000550';
+insert into public.rating_versions (profile_id, title_id, score, created_at) values
+  ('11111111-0000-4000-8000-000000000004', '33333333-0000-4000-8000-000000000550', 3.5, now() - interval '12 days');
+insert into public.mind_changes (group_id, week_id, profile_id, from_score, to_score, created_at) values
+  ('22222222-0000-4000-8000-000000000001', '55555555-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000004', 4, 3.5, now() - interval '12 days');
+
+insert into public.activity (group_id, actor_id, kind, payload, created_at)
+select w.group_id, p.profile_id, 'week_winner',
+  jsonb_build_object('week_id', w.id, 'number', w.number, 'title_id', w.winner_title_id, 'method', 'vote'), w.vote_closed_at
+from public.weeks w join public.picks p on p.id = w.winner_pick_id
+where w.group_id = '22222222-0000-4000-8000-000000000001';
+insert into public.activity (group_id, kind, payload, created_at)
+select group_id, 'week_revealed', jsonb_build_object('week_id', id, 'number', number, 'title_id', winner_title_id), revealed_at
+from public.weeks where status = 'revealed' and group_id = '22222222-0000-4000-8000-000000000001';
+
+-- Office Film Club stays paused, so the clock leaves it alone in the demo.
+update public.groups set paused = true where id = '22222222-0000-4000-8000-000000000002';
