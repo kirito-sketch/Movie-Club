@@ -11,23 +11,28 @@ Nothing here costs money on the free plans.
    (Movie Club has no sign-up: each device gets an anonymous account.)
 3. **Project Settings > API**: copy the **Project URL**, the **anon public** key and the
    **service_role** key. The service_role key is a secret: it only ever goes into Vercel.
-4. Put the tables, rules and the weekly clock into the database. On your computer, in this repo:
+4. Put the tables, rules and the weekly clock into the database. Either:
+   - **In the browser (no install):** open **SQL Editor > New query**, paste the whole of
+     `supabase/setup-hosted.sql` from this repo, and press **Run**. Run it once, on the new project.
+   - **Or from a computer with this repo:**
 
-   ```bash
-   npx supabase login
-   ```
+     ```bash
+     npx supabase login
+     ```
 
-   ```bash
-   npx supabase link --project-ref YOUR_PROJECT_REF
-   ```
+     ```bash
+     npx supabase link --project-ref YOUR_PROJECT_REF
+     ```
 
-   ```bash
-   npx supabase db push
-   ```
+     ```bash
+     npx supabase db push
+     ```
 
-   `YOUR_PROJECT_REF` is the part of the Project URL before `.supabase.co`. `db push` applies every
-   file in `supabase/migrations`, including the pg_cron job that moves weeks along every minute.
-   The demo data in `seed.sql` is for local testing only and is not pushed.
+     `YOUR_PROJECT_REF` is the part of the Project URL before `.supabase.co`.
+
+   Both apply every file in `supabase/migrations`, including the pg_cron job that moves weeks along
+   every minute. The demo data in `seed.sql` is for local testing only and is not included.
+   After adding a migration later, push it with `db push`, or paste just that new file.
 
 ## 2. The website (Vercel)
 
@@ -41,7 +46,7 @@ Nothing here costs money on the free plans.
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the anon public key |
    | `SUPABASE_SERVICE_ROLE_KEY` | the service_role key |
    | `NEXT_PUBLIC_SITE_URL` | `https://<your-project>.vercel.app` (fix it after the first deploy if the name differs) |
-   | `CRON_SECRET` | any long random string |
+   | `CRON_SECRET` | any long random string (for example from `openssl rand -hex 32`) |
    | `TMDB_API_KEY` | optional: TMDB's "API Read Access Token". Without it the app uses 8 sample films. |
 
 3. **Deploy.** The work so far is on the branch `claude/busy-noether-n3qsfr`. Either merge it into
