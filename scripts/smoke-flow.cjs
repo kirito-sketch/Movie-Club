@@ -55,9 +55,19 @@ async function main() {
   // Sam (phone): their turn. Choose Interstellar from the Recommendations.
   const sam = await person('SEEDSAM2', { width: 390, height: 844 });
   await sam.getByRole('heading', { name: /Your turn to choose/ }).waitFor({ timeout: 20000 });
-  await sam.getByRole('listitem').filter({ hasText: 'Interstellar' }).getByRole('button', { name: 'Choose this' }).waitFor({ timeout: 20000 });
+  // On a phone the recommendations are a shelf: tap a case to bring it to the middle, tap again to open it.
+  const shelf = sam.getByRole('region', { name: 'Recommendations shelf' });
+  const caseBtn = shelf.getByRole('button', { name: /^Interstellar/ });
+  await caseBtn.waitFor({ timeout: 20000 });
+  await sam.waitForTimeout(800);
   await sam.screenshot({ path: `${D}/04-mobile-your-turn.png`, fullPage: true });
-  await sam.getByRole('listitem').filter({ hasText: 'Interstellar' }).getByRole('button', { name: 'Choose this' }).click();
+  await caseBtn.click({ force: true });
+  await sam.waitForTimeout(900);
+  await caseBtn.click({ force: true });
+  await sam.getByRole('dialog', { name: 'Interstellar' }).waitFor({ timeout: 10000 });
+  await sam.waitForTimeout(900);
+  await sam.screenshot({ path: `${D}/05-mobile-case-open.png` });
+  await sam.getByRole('dialog').getByRole('button', { name: 'Choose this' }).click();
   await sam.getByText('Now watching').waitFor({ timeout: 15000 });
   if (sql(`select status from weeks where id = '${W4}'`) !== 'watching') throw new Error('week 4 not watching');
   await sam.waitForTimeout(600);

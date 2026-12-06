@@ -73,7 +73,7 @@ async function bookFlow() {
   await p.getByRole('button', { name: 'Continue', exact: true }).click();
   await p.waitForURL((u) => !u.pathname.startsWith('/device'), { timeout: 20000 });
   await p.goto(`${BASE}/g/${G}/wishlist`);
-  await p.getByText('Interstellar').first().waitFor({ timeout: 20000 });
+  await p.getByText('Interstellar').filter({ visible: true }).first().waitFor({ timeout: 20000 });
   await p.waitForTimeout(800);
   await p.screenshot({ path: `${D}/b0-wishlist-ravi.png` });
   await p.getByRole('link', { name: /Interstellar/ }).first().click();
@@ -108,7 +108,7 @@ async function bookFlow() {
   await mp.waitForTimeout(800);
   await mp.screenshot({ path: `${D}/m2-right.png` });
   await mp.goto(`${BASE}/g/${G}/wishlist`);
-  await mp.getByText('Interstellar').first().waitFor({ timeout: 20000 });
+  await mp.getByRole('region', { name: 'Recommendations shelf' }).getByRole('button', { name: /^Interstellar/ }).waitFor({ timeout: 20000 });
   await mp.waitForTimeout(1200);
   await mp.screenshot({ path: `${D}/m3-wishlist.png` });
   await mp.goto(`${BASE}/g/${G}`);

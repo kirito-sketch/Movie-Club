@@ -5,6 +5,16 @@
    is a flat, bold-coloured sheet with grain and big rounded corners, like a picture book or a
    magazine cover. The colour tokens below switch meaning inside .paper, so every component reads
    correctly on either surface. */
+/* A phone held either way: narrow in portrait, or short in landscape (D87). */
+@custom-variant phone {
+  @media (max-width: 639px) {
+    @slot;
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    @slot;
+  }
+}
+
 @theme {
   --color-ink: #141111;
   --color-surface: #1e1a19;

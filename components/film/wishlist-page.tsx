@@ -12,6 +12,9 @@ import { AddTitleSheet } from "./add-title-sheet";
 import { fetchCurrentWeek, fetchGroupWatched, type Week } from "@/lib/week";
 import { ChooseSheet } from "@/components/week/choose-sheet";
 import { RecommendationCard } from "./recommendation-card";
+import { CaseSheet } from "./case-sheet";
+import { Shelf } from "./shelf";
+import { stars } from "@/lib/week";
 
 type Sort = "newest" | "stars" | "shortest" | "longest";
 
@@ -36,11 +39,7 @@ function Select({
   return (
     <label className="flex shrink-0 flex-col gap-1">
       <span className="label">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="btn btn-sm pr-3 font-bold"
-      >
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="btn btn-sm pr-3 font-bold">
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -67,6 +66,9 @@ export function WishlistPage() {
   const [wk, setWk] = useState<{ week: Week | null; watched: Set<string> }>({ week: null, watched: new Set() });
   const { week, watched } = wk;
   const [choosing, setChoosing] = useState<string | null>(null);
+  // Phones flick through a shelf by default; wider screens always get the grid (D87).
+  const [view, setView] = useState<"shelf" | "grid">("shelf");
+  const [opened, setOpened] = useState<WishlistEntry | null>(null);
   // "Choose this" shows while it is your turn to choose (or you are an admin).
   const canChoose = !!week && week.status === "choosing" && !!me && (week.chooser_id === me.id || role !== "member");
 
@@ -116,13 +118,16 @@ export function WishlistPage() {
 
   const closeSheet = useCallback(() => setAdding(false), []);
 
-  const remove = useCallback(async (e: WishlistEntry, quiet = false) => {
-    if (!quiet && !window.confirm(`Remove ${e.title.title} from Recommendations?`)) return;
-    const { error } = await supabase().rpc("remove_wishlist_item", { p_item: e.id });
-    if (error) return setToast({ id: crypto.randomUUID(), text: "Could not remove it. Try again." });
-    setItems((list) => (list ?? []).filter((x) => x.id !== e.id));
-    if (!quiet) setToast({ id: crypto.randomUUID(), text: `Removed ${e.title.title}.` });
-  }, [setItems]);
+  const remove = useCallback(
+    async (e: WishlistEntry, quiet = false) => {
+      if (!quiet && !window.confirm(`Remove ${e.title.title} from Recommendations?`)) return;
+      const { error } = await supabase().rpc("remove_wishlist_item", { p_item: e.id });
+      if (error) return setToast({ id: crypto.randomUUID(), text: "Could not remove it. Try again." });
+      setItems((list) => (list ?? []).filter((x) => x.id !== e.id));
+      if (!quiet) setToast({ id: crypto.randomUUID(), text: `Removed ${e.title.title}.` });
+    },
+    [setItems],
+  );
 
   if (!me) return <Splash />;
 
@@ -157,6 +162,24 @@ export function WishlistPage() {
             <Select label="Streaming" value={service} onChange={setService} options={[{ value: "all", label: "Any service" }, ...services]} />
           ) : null}
           <Select label="Sort" value={sort} onChange={(v) => setSort(v as Sort)} options={SORTS.map((s) => ({ value: s.id, label: s.label }))} />
+          <div className="hidden shrink-0 flex-col gap-1 phone:flex" role="group" aria-labelledby="show-as">
+            <span id="show-as" className="label">
+              Show as
+            </span>
+            <div className="flex gap-2">
+              {(["shelf", "grid"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={view === v}
+                  onClick={() => setView(v)}
+                  className={`btn btn-sm ${view === v ? "btn-primary" : ""}`}
+                >
+                  {v === "shelf" ? "Shelf" : "Grid"}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       ) : null}
 
@@ -174,7 +197,27 @@ export function WishlistPage() {
         </section>
       ) : (
         <LayoutGroup>
-          <ul className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {view === "shelf" && shown.length ? (
+            <div className="-mx-6 hidden phone:block">
+              <Shelf
+                label="Recommendations shelf"
+                initialKey={opened?.id}
+                items={shown.map((e) => ({
+                  key: e.id,
+                  title: e.title,
+                  gt: e.gt,
+                  caption:
+                    e.adderScore != null
+                      ? `${e.added_by === me.id ? "You have" : `${e.adder?.display_name ?? "Someone"} has`} seen it ★ ${stars(e.adderScore)}`
+                      : `${e.added_by === me.id ? "You want" : `${e.adder?.display_name ?? "Someone"} wants`} to see it`,
+                }))}
+                onOpen={(item) => setOpened(shown.find((e) => e.id === item.key) ?? null)}
+              />
+            </div>
+          ) : null}
+          <ul
+            className={`${view === "shelf" ? "grid phone:hidden" : "grid"} grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5`}
+          >
             {shown.map((e) => (
               <RecommendationCard key={e.id} e={e} groupId={group.id} myId={me.id} fresh={fresh === e.id} watched={watched.has(e.title.id)}>
                 {canChoose && (group.allow_rewatches || !watched.has(e.title.id)) ? (
@@ -198,6 +241,23 @@ export function WishlistPage() {
           {shown.length === 0 && items && items.length > 0 ? <p className="text-sm text-muted">No films match these filters.</p> : null}
         </LayoutGroup>
       )}
+
+      {opened ? (
+        <CaseSheet e={opened} groupId={group.id} me={me.id} country={country} watched={watched.has(opened.title.id)} onClose={() => setOpened(null)}>
+          {canChoose && (group.allow_rewatches || !watched.has(opened.title.id)) ? (
+            <button
+              type="button"
+              onClick={() => {
+                setChoosing(opened.title.id);
+                setOpened(null);
+              }}
+              className="btn btn-sm btn-primary"
+            >
+              Choose this
+            </button>
+          ) : null}
+        </CaseSheet>
+      ) : null}
 
       {choosing && week ? (
         <ChooseSheet

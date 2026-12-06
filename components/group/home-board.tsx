@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase/browser";
 import type { WishlistEntry } from "@/lib/wishlist";
-import { fetchMine, weekError, type Member, type Mine, type Week } from "@/lib/week";
+import { fetchMine, stars, weekError, type Member, type Mine, type Week } from "@/lib/week";
 import { AddTitleSheet } from "@/components/film/add-title-sheet";
 import { RecommendationCard } from "@/components/film/recommendation-card";
+import { CaseSheet } from "@/components/film/case-sheet";
+import { Shelf } from "@/components/film/shelf";
 import { RateSheet } from "@/components/week/rate-sheet";
 import { Button, Notice } from "@/components/ui";
 import { Arrow, Note } from "@/components/ui/hand";
@@ -50,6 +52,7 @@ export function HomeBoard({
   const [rating, setRating] = useState<{ e: WishlistEntry; mine: Mine } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [opened, setOpened] = useState<WishlistEntry | null>(null);
 
   const admin = role !== "member";
   const choosing = week?.status === "choosing";
@@ -144,29 +147,80 @@ export function HomeBoard({
           </p>
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 xl:grid-cols-4">
-          {items.map((e) => (
-            <RecommendationCard key={e.id} e={e} groupId={group.id} myId={me} watched={watched.has(e.title.id)}>
-              {canChoose && choosable(e) ? (
-                <Button
-                  variant={mode === "choose" ? "primary" : "secondary"}
-                  className="btn-sm"
-                  busy={busy === e.title.id}
-                  disabled={!!busy}
-                  onClick={() => choose(e)}
-                >
-                  {mode === "choose" ? "Choose this" : `Choose for ${chooserName}`}
-                </Button>
-              ) : null}
-              {mode === "browse" ? (
-                <button type="button" className="link text-sm" onClick={() => rate(e)}>
-                  Seen it? Rate it
-                </button>
-              ) : null}
-            </RecommendationCard>
-          ))}
-        </ul>
+        <>
+          {/* Phones flick through a shelf; tap the middle case to open it (D87). */}
+          <div className="-mx-5 hidden phone:block">
+            <Shelf
+              label="Recommendations shelf"
+              items={items.map((e) => ({
+                key: e.id,
+                title: e.title,
+                gt: e.gt,
+                caption:
+                  e.adderScore != null
+                    ? `${e.added_by === me ? "You have" : `${e.adder?.display_name ?? "Someone"} has`} seen it ★ ${stars(e.adderScore)}`
+                    : `${e.added_by === me ? "You want" : `${e.adder?.display_name ?? "Someone"} wants`} to see it`,
+              }))}
+              onOpen={(item) => setOpened(items.find((e) => e.id === item.key) ?? null)}
+            />
+          </div>
+          <ul className="grid grid-cols-2 gap-x-5 gap-y-9 phone:hidden sm:grid-cols-3 xl:grid-cols-4">
+            {items.map((e) => (
+              <RecommendationCard key={e.id} e={e} groupId={group.id} myId={me} watched={watched.has(e.title.id)}>
+                {canChoose && choosable(e) ? (
+                  <Button
+                    variant={mode === "choose" ? "primary" : "secondary"}
+                    className="btn-sm"
+                    busy={busy === e.title.id}
+                    disabled={!!busy}
+                    onClick={() => choose(e)}
+                  >
+                    {mode === "choose" ? "Choose this" : `Choose for ${chooserName}`}
+                  </Button>
+                ) : null}
+                {mode === "browse" ? (
+                  <button type="button" className="link text-sm" onClick={() => rate(e)}>
+                    Seen it? Rate it
+                  </button>
+                ) : null}
+              </RecommendationCard>
+            ))}
+          </ul>
+        </>
       )}
+
+      {opened ? (
+        <CaseSheet e={opened} groupId={group.id} me={me} country={country} watched={watched.has(opened.title.id)} onClose={() => setOpened(null)}>
+          {canChoose && choosable(opened) ? (
+            <Button
+              variant="primary"
+              className="btn-sm"
+              busy={busy === opened.title.id}
+              disabled={!!busy}
+              onClick={async () => {
+                const e = opened;
+                setOpened(null);
+                await choose(e);
+              }}
+            >
+              {mode === "choose" ? "Choose this" : `Choose for ${chooserName}`}
+            </Button>
+          ) : null}
+          {mode === "browse" ? (
+            <button
+              type="button"
+              className="link text-sm"
+              onClick={() => {
+                const e = opened;
+                setOpened(null);
+                rate(e);
+              }}
+            >
+              Seen it? Rate it
+            </button>
+          ) : null}
+        </CaseSheet>
+      ) : null}
 
       {sheet ? (
         <AddTitleSheet
