@@ -19,9 +19,9 @@ const BASE = process.env.BASE || 'http://localhost:3000';
   // 1. Owner creates a group
   const owner = await mk('owner');
   await owner.goto(BASE);
-  await owner.getByRole('link', { name: 'Create group', exact: true }).waitFor();
+  await owner.getByRole('link', { name: 'Create group', exact: true }).first().waitFor();
   await shot(owner, '01-welcome');
-  await owner.getByRole('link', { name: 'Create group', exact: true }).click();
+  await owner.getByRole('link', { name: 'Create group', exact: true }).first().click();
   await owner.getByLabel('Your name').fill('Asha');
   await owner.getByRole('button', { name: 'Continue', exact: true }).click();
   await owner.getByLabel('Group name').waitFor({ timeout: 20000 });

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/browser";
@@ -24,6 +23,7 @@ import { StillOpen } from "@/components/week/still-open";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { Notice } from "@/components/ui";
 import { Activity } from "./activity";
+import { GettingStarted } from "./getting-started";
 import { HomeBoard, UpNextShelf } from "./home-board";
 import { HomeHeader } from "./home-header";
 import { useReadyGroup, type Group, type Role } from "./group-context";
@@ -178,14 +178,15 @@ export function GroupHome() {
         <div className="flex min-w-0 flex-col gap-10">
           {welcome ? <InstallPrompt firstTime /> : <InstallPrompt />}
 
-          {list.length === 1 && (admin || group.member_invites) ? (
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl border-[2.5px] border-[#1b1514] bg-raised p-4 text-[#1b1514]">
-              <p className="font-bold">It&rsquo;s just you so far.</p>
-              <Link href={`/g/${group.id}/members`} className="btn btn-sm btn-primary">
-                Invite friends
-              </Link>
-            </div>
-          ) : null}
+          <GettingStarted
+            group={group}
+            admin={admin}
+            members={list.length}
+            recommendations={recs.items ? recs.items.length : null}
+            week={week}
+            nextStart={nextStart}
+            welcome={welcome}
+          />
 
           {week?.status === "watching" && week.winner_title_id ? (
             <>

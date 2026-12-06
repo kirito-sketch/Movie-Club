@@ -9,6 +9,7 @@ import { Avatar } from "@/components/avatar/avatar";
 import { BookObject } from "@/components/ui/book-object";
 import { ButtonLink, Notice, Screen, Splash } from "@/components/ui";
 import { Arrow, Note, Scribble, Sparkle } from "@/components/ui/hand";
+import { HowItWorks, WaysIn } from "./how-it-works";
 
 /** Each group gets its own cover colour, picked from its id so it never changes. */
 const COVER_COLOURS = ["var(--color-lime)", "var(--color-sun)", "var(--color-blush)", "var(--color-teal)", "var(--color-tomato)"];
@@ -68,14 +69,43 @@ function Welcome() {
           <Note tilt={-1} className="text-2xl">Got an invite? Open the link your friend sent you.</Note>
           <Scribble className="w-56 text-marker" />
         </div>
+        <a href="#how" className="link self-start font-bold">
+          How it works
+        </a>
         <Sparkle className="absolute right-8 top-10 size-6 text-[#1b1514]/50" />
         <Sparkle className="absolute right-24 top-24 size-4 text-[#1b1514]/40" />
-        <footer className="mt-auto flex gap-6 text-sm text-muted">
+      </main>
+
+      {/* The second page: what happens, step by step, and which button is yours. */}
+      <section
+        id="how"
+        aria-labelledby="how-title"
+        className="paper page relative mt-4 flex w-full max-w-3xl flex-col gap-8 px-6 pb-10 pt-10 sm:px-12"
+        style={{ ["--paper" as string]: "var(--color-cream)" }}
+      >
+        <div className="flex flex-col gap-1">
+          <h2 id="how-title" className="font-display text-5xl uppercase leading-none">
+            How it works
+          </h2>
+          <Scribble className="w-52 text-marker" />
+        </div>
+        <HowItWorks />
+        <div className="flex flex-col gap-4 border-t-2 border-dashed border-text/40 pt-6">
+          <h2 className="font-display text-3xl uppercase leading-none">Which button is yours?</h2>
+          <WaysIn />
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <ButtonLink href="/start" variant="primary">
+            Create group
+          </ButtonLink>
+          <ButtonLink href="/device">I&rsquo;m already a member</ButtonLink>
+        </div>
+        <footer className="flex gap-6 text-sm text-muted">
           <Link href="/about" className="link">
             About and credits
           </Link>
         </footer>
-      </main>
+      </section>
     </div>
   );
 }
@@ -123,12 +153,19 @@ function MyGroups({
       {error ? <Notice tone="danger">{error}</Notice> : null}
       {groups === null && !error ? <Splash /> : null}
       {groups && groups.length === 0 ? (
-        <div className="flex flex-col items-start gap-4">
-          <p className="text-2xl font-extrabold">Start a group with your film friends</p>
-          <p className="text-muted">Or open the invite link a friend sent you, and enter your code.</p>
+        <div className="flex flex-col items-start gap-6">
+          <div className="flex flex-col gap-2">
+            <p className="text-2xl font-extrabold">You&rsquo;re not in a group yet</p>
+            <p className="text-muted">
+              Start one for you and your film friends, or open the invite link a friend sent you and type the code from
+              their message.
+            </p>
+          </div>
           <ButtonLink href="/groups/new" variant="primary">
             Create group
           </ButtonLink>
+          <h2 className="font-display text-3xl uppercase leading-none">How it works</h2>
+          <HowItWorks className="w-full lg:grid-cols-3" />
         </div>
       ) : null}
       {groups && groups.length > 0 ? (
@@ -163,8 +200,11 @@ function MyGroups({
         </ul>
       ) : null}
       {groups && groups.length > 0 ? (
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-center gap-5">
           <ButtonLink href="/groups/new">Create group</ButtonLink>
+          <Link href="/how" className="link text-sm">
+            How it works
+          </Link>
         </div>
       ) : null}
     </Screen>

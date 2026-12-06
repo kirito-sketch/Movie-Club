@@ -107,6 +107,9 @@ function GroupSwitcher({ currentId, currentName }: { currentId: string; currentN
           <Link role="menuitem" href="/groups/new" className="tap flex items-center rounded-xl px-3 text-muted hover:bg-black/5">
             Create group
           </Link>
+          <Link role="menuitem" href="/how" className="tap flex items-center rounded-xl px-3 text-muted hover:bg-black/5">
+            How it works
+          </Link>
         </div>
       ) : null}
     </div>
